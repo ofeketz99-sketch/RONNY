@@ -1,0 +1,10 @@
+{
+  "version": "142",
+  "date": "2026-11-28",
+  "notes": [
+    "RONNY קיבל אייקון חדש, רך ומעוגל, עם מסלול לבן־קרמי על רקע ירוק־מרווה.",
+    "האייקון החדש מופיע בכרטיסיית הדפדפן, במסך הבית ובאפליקציה המותקנת, וגם ליד שם RONNY באתר.",
+    "הזהות החדשה תואמת לשפה החזותית של Tali בלי לשנות את תכנון הטיולים או את הנתונים השמורים."
+  ],
+  "technical": "Replaced favicon and all PWA icon assets at their existing paths (192, 512, maskable 512, Apple Touch); added the 34 px brand icon to the top bar; bumped service-worker cache VERSION to ronny-app-142. Manifest paths are unchanged. Backup: backups/2026-11-28_pre-patch-142_4457b15f."
+}

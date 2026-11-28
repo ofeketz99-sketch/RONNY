@@ -3,7 +3,7 @@
 //   version; the cached copy is used only when offline.
 // - Map and icon libraries from unpkg: cache first (versioned URLs never change).
 // - Map tiles, routing, search and elevation services: always network, never cached here.
-const VERSION='ronny-app-137';
+const VERSION='ronny-app-142';
 const SHELL=[
  './','index.html','manifest.webmanifest','scripts/app.js','scripts/install-app.js',
  'styles/app.css','styles/ui-refresh.css','styles/schedule-drag.css','styles/planner-polish.css','styles/phone.css',

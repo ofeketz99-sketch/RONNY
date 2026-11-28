@@ -516,3 +516,7 @@ body.ronny-no-times #planner #schedule .ronny-walk-block:before,body.ronny-no-ti
 @keyframes ronny-locate-blink{50%{opacity:.35}}
 @keyframes ronny-locate-pulse{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.ronny-locate-btn[data-state="searching"] svg,.ronny-locate-dot::after{animation:none}}
+
+/* Patch 142: shared illustrated RONNY identity in the product chrome. */
+.ronny-brand-icon{width:34px;height:34px;flex:0 0 34px;display:block;object-fit:contain;border-radius:10px;filter:drop-shadow(0 4px 8px rgba(52,64,54,.18))}
+@media(max-width:760px){.ronny-brand-icon{display:none}}
