@@ -253,7 +253,7 @@ function wizardReadDraft(){
   const input=el.querySelector(selector);if(input)pointWizard.draft[key]=input.value;
  }
 }
-function wizardCard(key,label,description,iconName){return '<button type="button" class="point-wizard-choice" data-wizard-choice="'+key+'"><span class="point-wizard-choice-icon">'+icon(iconName,'small-icon')+'</span><span><strong>'+esc(label)+'</strong><small>'+esc(description)+'</small></span>'+icon('chevron-left','small-icon')+'</button>'}
+function wizardCard(key,label,description,iconName){return '<button type="button" class="point-wizard-choice" data-wizard-choice="'+key+'"><span class="point-wizard-choice-icon">'+icon(iconName,'small-icon')+'</span><strong>'+esc(label)+'</strong></button>'}
 function wizardProfileOptions(selected){return '<option value="">ברירת המחדל של הטיול</option>'+Object.entries(TRAVEL_MODES).map(([value,label])=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+esc(label)+'</option>').join('')}
 function wizardRouteNeighbors(){
  const route=routeStopsForDay(selectedDay),end=route.find(p=>p.type==='end');
@@ -269,38 +269,46 @@ function mapTreeMarkup(){
  const title={intent:'מה מוסיפים כאן?',type:w.intent==='stop'?'איזו עצירה?':'איזו נקודה?',details:'פרטי '+wizardTypeLabel(),route:'דרכי הגעה והמשך'}[step];
  const back=step==='intent'?'חזור למפה':'חזור לבחירה הקודמת';
  let body='';
- if(step==='intent')body='<p class="point-wizard-intro">בחר מה המקום הזה עושה ביום שלך</p>'+[
+ if(step==='intent')body='<div class="point-wizard-intent">'+[
   ['stop','עצירה או פעילות','מקום שנכנס למסלול וללוח הזמנים','calendar-clock'],
   ['via','נקודת מעבר','מעבר בדרך, בלי שהייה','route'],
   ['timeless','נקודה ללא זמן','הערה, רעיון או מקום לשמירה','map-pinned']
- ].map(item=>wizardCard(...item)).join('');
- if(step==='type')body='<p class="point-wizard-intro">'+(w.intent==='stop'?'בחר את אופי העצירה. אפשר לשנות אחר כך.':'בחר מה לשמור במיקום הזה.')+'</p>'+POINT_WIZARD_TYPES[w.intent].filter(([type])=>endpointChoiceAllowed(type,selectedDay)).map(([type,label,description,ic])=>wizardCard(type,label,description,ic)).join('');
+ ].map(item=>wizardCard(...item)).join('')+'</div>';
+ if(step==='type')body='<div class="point-wizard-types">'+POINT_WIZARD_TYPES[w.intent].filter(([type])=>endpointChoiceAllowed(type,selectedDay)).map(([type,label,description,ic])=>wizardCard(type,label,description,ic)).join('')+'</div>';
  if(step==='details'){
   const d=w.draft,defaultName=w.point?.name||wizardTypeLabel(),duration=w.type==='walkStart'?0:w.type==='parking'?15:60;
   body='<div class="point-wizard-fields"><label>שם הנקודה<input data-wizard-name maxlength="110" value="'+esc(d.name??defaultName)+'" placeholder="לדוגמה: סיור במזקקה"></label>'+
-   (wizardHasTime()?'<label>'+(w.type==='start'?'שעת יציאה':w.type==='walkStart'?'שעת התחלת ההליכה':'שעת הגעה')+' <small>אפשר להשאיר לחישוב אוטומטי</small><input data-wizard-time type="time" value="'+esc(d.time??(w.type==='start'?tripDefaultDepartureTime():''))+'"></label>':'')+
+   (wizardHasTime()?'<label>'+(w.type==='start'?'שעת יציאה':w.type==='walkStart'?'שעת התחלת ההליכה':'שעת הגעה')+'<input data-wizard-time type="time" value="'+esc(d.time??(w.type==='start'?tripDefaultDepartureTime():''))+'"></label>':'')+
    (w.intent==='stop'&&!['start','end'].includes(w.type)?'<label>'+(w.type==='walkStart'?'משך ההליכה הכולל':'משך שהייה')+' (דקות)<input data-wizard-duration type="number" min="0" max="3000" step="5" value="'+esc(d.duration??duration)+'"></label>':'')+
-   '<label>פרטים נוספים <small>לא חובה</small><textarea data-wizard-description rows="2" placeholder="מה חשוב לזכור כאן?">'+esc(d.description||'')+'</textarea></label></div>'+
+   '</div>'+
    '<button type="button" class="point-wizard-primary" data-wizard-next>'+icon(wizardNeedsRoute()?'arrow-left':'check','small-icon')+(wizardNeedsRoute()?'המשך לדרכי הגעה':'הוסף נקודה')+'</button>';
  }
  if(step==='route'){
   const d=w.draft,{previous,next}=wizardRouteNeighbors();
-  body='<p class="point-wizard-intro">אפשר לבחור אמצעי תנועה עכשיו, או להמשיך עם ברירת המחדל ולערוך נתיב וזמן דרך לאחר ההוספה.</p><div class="point-wizard-fields">'+
+  body='<div class="point-wizard-fields">'+
    (previous&&w.type!=='walkStart'?'<label>הדרך אל הנקודה <small>מ־'+esc(previous.name)+'</small><select data-wizard-incoming>'+wizardProfileOptions(d.incomingProfile||'')+'</select></label>':w.type==='walkStart'?'<div class="point-wizard-route-note">תחילת ההליכה תופיע אחרי הנקודה הקודמת ביום.</div>':'')+
    (next&&w.type!=='walkStart'?(next.leg&&['draw','pencil','straight'].includes(next.leg.mode)?'<div class="point-wizard-route-note">לדרך אל '+esc(next.name)+' יש שרטוט שמור. אפשר לעדכן אותו אחרי הוספת הנקודה.</div>':'<label>הדרך מהנקודה <small>אל '+esc(next.name)+'</small><select data-wizard-outgoing>'+wizardProfileOptions(d.outgoingProfile||'')+'</select></label>'):'')+
-   '<div class="point-wizard-route-note">אחרי ההוספה אפשר לפתוח את הנקודה ולערוך את שני מקטעי הדרך, הזמנים, העלות והסמל.</div></div><button type="button" class="point-wizard-primary" data-wizard-next>'+icon('check','small-icon')+'הוסף ופתח לעריכה</button>';
+   '</div><button type="button" class="point-wizard-primary" data-wizard-next>'+icon('check','small-icon')+'הוסף נקודה</button>';
  }
- return '<div class="point-wizard-head"><button type="button" class="point-wizard-back" data-wizard-back aria-label="'+back+'">'+icon('arrow-right','small-icon')+'<span>חזור</span></button><span class="point-wizard-step">'+(step==='intent'?'נקודה חדשה':'שלב '+number+' מתוך '+total)+'</span><button type="button" class="point-wizard-close" data-wizard-close aria-label="סגור">'+icon('x','small-icon')+'</button></div><div class="point-wizard-progress" aria-hidden="true">'+Array.from({length:total},(_,i)=>'<span class="'+(i<number?'active':'')+'"></span>').join('')+'</div><div class="point-wizard-panel"><h3>'+esc(title)+'</h3>'+body+'</div>'+
+ const labels=w.intent==='via'?['בחירה','פרטים','דרך']:['בחירה','סוג','פרטים','דרך'];
+ return '<div class="point-wizard-head"><button type="button" class="point-wizard-back" data-wizard-back aria-label="'+back+'">'+icon('arrow-right','small-icon')+'<span>חזור</span></button><div class="point-wizard-progress" role="progressbar" aria-label="התקדמות בהוספת נקודה" aria-valuemin="1" aria-valuenow="'+number+'" aria-valuemax="'+total+'">'+Array.from({length:total},(_,i)=>'<span class="'+(i+1<number?'done':i+1===number?'current':'upcoming')+'"><b></b>'+(i+1<number?'<small>'+labels[i]+'</small>':'')+'</span>').join('')+'</div><button type="button" class="point-wizard-close" data-wizard-close aria-label="סגור">'+icon('x','small-icon')+'</button></div><div class="point-wizard-panel"><h3>'+esc(title)+'</h3>'+body+'</div>'+
   (step==='intent'?'<div class="point-wizard-tools"><button type="button" data-wizard-tool="street">'+icon('scan-eye','small-icon')+' תצוגת רחוב</button><button type="button" data-wizard-tool="photo">'+icon('image-plus','small-icon')+' תמונה</button></div>':'');
 }
 function wizardRender(direction='forward'){
  const el=$('map-context');el.innerHTML=mapTreeMarkup();el.dataset.wizardStep=pointWizard.step;
- refreshIcons();keepMapPopoverVisible(el);
- const panel=el.querySelector('.point-wizard-panel');if(panel&&!ronnyReducedMotion())panel.animate([{opacity:0,transform:'translateX('+(direction==='back'?'-10px':'10px')+')'},{opacity:1,transform:'translateX(0)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+ if(window.lucide){
+  el.querySelectorAll('i[data-lucide]').forEach(node=>{
+   const iconName=node.dataset.lucide.replace(/(^|-)([a-z])/g,(_,separator,letter)=>letter.toUpperCase());
+   const iconNode=lucide.icons?.[iconName];
+   if(iconNode)node.replaceWith(lucide.createElement(iconNode,{class:node.className,'stroke-width':1.9}));
+  });
+ }
+ requestAnimationFrame(()=>keepMapPopoverVisible(el));
+ const panel=el.querySelector('.point-wizard-panel');if(panel&&!ronnyReducedMotion()&&direction!=='initial')panel.animate([{opacity:.7,transform:'translateX('+(direction==='back'?'-5px':'5px')+')'},{opacity:1,transform:'translateX(0)'}],{duration:130,easing:'ease-out'});
 }
 function showContext(x,y){
  const el=$('map-context');pointWizard={step:'intent',intent:null,type:null,draft:{},point:{...currentContext}};
- wizardRender();el.classList.add('open');el.scrollTop=0;positionMapPopover(el,{x,y});
+ wizardRender('initial');el.classList.add('open');positionMapPopover(el,{x,y});
 }
 function showPointTypeTree(point){
  if(!point||!map)return;hidePointQuick();

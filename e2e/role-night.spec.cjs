@@ -89,6 +89,29 @@ test('the add-point menu creates a scheduled restaurant directly',async({page})=
  const route=await routeIds(page);expect(route.length).toBe(4);expect(route[0]).toBe('a');expect(route.at(-1)).toBe('b');
 });
 
+for(const [label,viewport] of [['desktop',{width:1440,height:900}],['phone',{width:390,height:800}]]){
+ test(`the compact point picker fits and shows icons on ${label}`,async({page})=>{
+  await page.setViewportSize(viewport);
+  await boot(page);
+  await page.evaluate(()=>document.querySelector('#panel-add').click());
+  const menu=page.locator('#map-context');
+  await menu.locator('[data-wizard-choice="stop"]').click();
+  await expect(menu.locator('.point-wizard-progress span')).toHaveCount(4);
+  await expect(menu.locator('.point-wizard-progress .done small')).toHaveText('בחירה');
+  await expect(menu.locator('.point-wizard-progress .current')).toHaveCount(1);
+  await expect(menu.locator('[data-wizard-choice="dining"]')).toBeVisible();
+  expect(await menu.locator('i[data-lucide]').count()).toBe(0);
+  expect(await menu.locator('svg').count()).toBeGreaterThan(6);
+  const layout=await menu.evaluate(el=>({scroll:el.scrollHeight-el.clientHeight,top:el.getBoundingClientRect().top,bottom:el.getBoundingClientRect().bottom,viewport:window.innerHeight,overflow:getComputedStyle(el).overflowY}));
+  expect(layout.scroll).toBeLessThanOrEqual(1);
+  expect(layout.top).toBeGreaterThanOrEqual(0);
+  expect(layout.bottom).toBeLessThanOrEqual(layout.viewport);
+  expect(layout.overflow).not.toBe('auto');
+  await expect(menu).not.toContainText('שלב 2 מתוך 4');
+  expect(page.ronnyErrors).toEqual([]);
+ });
+}
+
 test('point creation keeps a draft across Back and writes only after Finish',async({page})=>{
  await boot(page);
  await page.evaluate(()=>document.querySelector('#panel-add').click());

@@ -1,0 +1,10 @@
+{
+  "version": "145",
+  "date": "2026-11-29",
+  "notes": [
+    "חלונית הוספת הנקודה קטנה יותר: כל סוגי הנקודות מוצגים יחד, בלי גלילה ובלי הסברים מיותרים.",
+    "ארבע נקודות מציגות את ההתקדמות בעצירה רגילה. שלבים שהושלמו מופיעים בשמם והשלב הנוכחי מודגש בכתום.",
+    "מעבר בין השלבים קצר וחלק יותר. האייקון הירוק מוצג גם בטלפון וקישורי האייקונים בדפדפן ובהתקנה רועננו."
+  ],
+  "technical": "Wizard grid, progress and local Lucide SVG rendering in scripts/src/52-drawer-navigation.js and styles/ui-refresh.css; phone sheet and brand visibility in styles/phone.css. Cache-busted green icon URLs in index.html, manifest.webmanifest and scripts/install-app.js; sw.js cache version 145. scripts/app.js rebuilt. e2e/role-night.spec.cjs checks picker fit and SVGs on desktop and phone. Backup: backups/2026-11-29_194428UTC_pre145_8a302b05d9c3."
+}

@@ -3,12 +3,12 @@
 //   version; the cached copy is used only when offline.
 // - Map and icon libraries from unpkg: cache first (versioned URLs never change).
 // - Map tiles, routing, search and elevation services: always network, never cached here.
-const VERSION='ronny-app-142';
+const VERSION='ronny-app-145';
 const SHELL=[
- './','index.html','manifest.webmanifest','scripts/app.js','scripts/install-app.js',
+ './','index.html','manifest.webmanifest?v=145','scripts/app.js','scripts/install-app.js',
  'styles/app.css','styles/ui-refresh.css','styles/schedule-drag.css','styles/planner-polish.css','styles/phone.css',
- 'assets/favicon.png','assets/glencairn_icon.svg',
- 'assets/app/icon-192.png','assets/app/icon-512.png','assets/app/icon-maskable-512.png','assets/app/apple-touch-icon.png'
+ 'assets/favicon.png?v=145','assets/glencairn_icon.svg',
+ 'assets/app/icon-192.png?v=145','assets/app/icon-512.png?v=145','assets/app/icon-maskable-512.png?v=145','assets/app/apple-touch-icon.png?v=145'
 ];
 const LIBS=[
  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',

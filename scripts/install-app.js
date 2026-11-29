@@ -17,7 +17,7 @@
   if(standalone()||!phone()||dismissed()||document.getElementById('ronny-install'))return;
   if(!deferred&&!isIOS)return;
   const bar=document.createElement('div');bar.id='ronny-install';bar.className='ronny-install';bar.setAttribute('role','region');bar.setAttribute('aria-label','התקנת RONNY');
-  bar.innerHTML='<img src="assets/app/icon-192.png" alt="" width="34" height="34"><div class="ronny-install-copy"><strong>RONNY כאפליקציה</strong><span></span></div><button type="button" class="ronny-install-go"></button><button type="button" class="ronny-install-close" aria-label="לא עכשיו">✕</button>';
+  bar.innerHTML='<img src="assets/app/icon-192.png?v=145" alt="" width="34" height="34"><div class="ronny-install-copy"><strong>RONNY כאפליקציה</strong><span></span></div><button type="button" class="ronny-install-go"></button><button type="button" class="ronny-install-close" aria-label="לא עכשיו">✕</button>';
   const hint=bar.querySelector('span'),go=bar.querySelector('.ronny-install-go');
   if(deferred){hint.textContent='מסך מלא, פתיחה מהירה, עובד גם בלי קליטה';go.textContent='התקנה'}
   else{hint.textContent='בספארי: כפתור השיתוף ← ״הוספה למסך הבית״';go.textContent='הבנתי'}
