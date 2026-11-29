@@ -33,6 +33,23 @@ const savedTrip=page=>page.evaluate(async()=>{
  }finally{db.close()}
 });
 const routeIds=page=>page.locator('#schedule .stop[data-stop]').evaluateAll(list=>list.map(el=>el.dataset.stop));
+// Patch 138 removed the up/down arrows from the schedule: the order changes by dragging the grip
+// to the insertion line. This drops the dragged row just before the top-level card `beforeId`.
+async function dragBefore(page,from,beforeId){
+ // The schedule is rebuilt when routing answers; measure only once it has been quiet for a moment.
+ await page.evaluate(()=>{if(window.__ronnyScheduleQuiet)return;const el=document.getElementById('schedule');window.__ronnyScheduleQuiet=performance.now();new MutationObserver(()=>{window.__ronnyScheduleQuiet=performance.now()}).observe(el,{childList:true,subtree:true,characterData:true})});
+ await expect.poll(()=>page.evaluate(()=>performance.now()-window.__ronnyScheduleQuiet)).toBeGreaterThan(600);
+ const target=page.locator('#schedule > .stop[data-stop="'+beforeId+'"] > .stop-grid');
+ await target.scrollIntoViewIfNeeded();
+ await from.hover();
+ const grip=await from.locator('[data-drag-grip]').first().boundingBox(),box=await target.boundingBox();
+ await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+ await page.mouse.down();
+ await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2+12,{steps:3});
+ await page.mouse.move(box.x+box.width/2,box.y+4,{steps:8});
+ await expect(page.locator('.ronny-drop-line:not(.is-invalid)')).toBeVisible();
+ await page.mouse.up();
+}
 
 test('a walk is one block with sub-points and one continuous time line',async({page})=>{
  await boot(page,trip([walkDay()]));
@@ -44,21 +61,27 @@ test('a walk is one block with sub-points and one continuous time line',async({p
  expect(subs[0]).toBe('ws');expect(subs).toContain('wt');expect(subs.length).toBe(3);
  await expect(page.locator('.stop[data-stop="p"]')).toHaveCount(1);
  expect(await page.locator('.ronny-walk-block .stop[data-stop="p"]').count()).toBe(0);
- // Wait for the block's styles and layout to settle before measuring the line.
- await expect.poll(()=>block.evaluate(el=>parseFloat(getComputedStyle(el,'::before').width))).toBe(4);
- const line=await block.evaluate(el=>{const css=getComputedStyle(el,'::before'),box=el.getBoundingClientRect(),times=[...el.querySelectorAll('.ronny-time-chip')].map(x=>x.getBoundingClientRect());return {height:parseFloat(css.height),width:parseFloat(css.width),span:times.at(-1).top-times[0].top,box:box.height}});
- expect(line.width).toBe(4);
- expect(line.height).toBeGreaterThanOrEqual(line.span);
- expect(line.height).toBeLessThanOrEqual(line.box);
+ // Since patch 130 the head shows the walk's start and finish in the time column and the start row is
+ // not repeated, so the line (3px, planner-polish.css) runs from just under the head's times to the finish row.
+ await expect.poll(()=>block.evaluate(el=>parseFloat(getComputedStyle(el,'::before').width))).toBe(3);
+ const line=await block.evaluate(el=>{
+  const css=getComputedStyle(el,'::before'),box=el.getBoundingClientRect(),top=parseFloat(css.top),height=parseFloat(css.height);
+  const headTime=el.querySelector('.ronny-walk-time').getBoundingClientRect();
+  const rows=[...el.querySelectorAll('.ronny-walk-subs > .stop')].filter(s=>getComputedStyle(s).display!=='none').map(s=>{const r=s.querySelector('.ronny-time-chip').getBoundingClientRect();return r.top+r.height/2-box.top});
+  return {top,bottom:top+height,box:box.height,headTimeBottom:headTime.bottom-box.top,rows};
+ });
+ expect(line.rows.length).toBe(2);
+ expect(line.top).toBeGreaterThanOrEqual(line.headTimeBottom);
+ expect(line.top-line.headTimeBottom).toBeLessThanOrEqual(8);
+ for(const y of line.rows){expect(y).toBeGreaterThanOrEqual(line.top);expect(y).toBeLessThanOrEqual(line.bottom)}
+ expect(line.bottom).toBeLessThanOrEqual(line.box);
  expect(page.ronnyErrors).toEqual([]);
 });
 
 test('the block moves as a unit from its head and Undo restores it',async({page})=>{
  await boot(page,trip([walkDay()]));
  const before=await routeIds(page);
- const head=page.locator('.ronny-walk-head');
- await head.hover();
- await head.locator('[data-move="1"]').click();
+ await dragBefore(page,page.locator('.ronny-walk-head'),'e');
  await expect.poll(()=>routeIds(page)).not.toEqual(before);
  const moved=await routeIds(page);
  expect(moved.indexOf('v')).toBeLessThan(moved.indexOf('ws'));
@@ -122,7 +145,7 @@ test('a distant idea does not zoom out any day',async({page})=>{
 test('a drawing hidden by a new order is announced and kept',async({page})=>{
  const data=trip([[st('s','start',46,7),st('a','via',46.01,7.01),st('b','via',46.02,7.02,{leg:{fromId:'a',mode:'draw',path:[[46.015,7.03]],viaPoints:[],minutes:10}}),st('e','end',46.03,7.03)]]);
  await boot(page,data);
- const row=page.locator('.stop[data-stop="a"]');await row.hover();await row.locator('[data-move="1"]').click();
+ await dragBefore(page,page.locator('#schedule > .stop[data-stop="a"]'),'e');
  await expect(page.locator('#toast')).toContainText('שרטוט ידני שמור');
  await expect(page.locator('#schedule')).toContainText('שרטוט שמור לסדר הקודם');
  await expect.poll(async()=>(await savedTrip(page))?.days?.[0]?.stops?.find(s=>s.id==='b')?.leg?.path?.length).toBe(1);

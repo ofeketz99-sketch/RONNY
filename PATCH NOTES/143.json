@@ -1,0 +1,8 @@
+{
+  "version": "143",
+  "date": "2026-11-29",
+  "notes": [
+    "תיקון בדיקות בלבד, בלי שינוי באתר: שלוש בדיקות דפדפן של בלוק ההליכה עודכנו לממשק הנוכחי. הן הזיזו נקודות בחיצי מעלה/מטה שהוסרו בגרסה 138 (היום משנים סדר בגרירה), ומדדו את קו ההליכה לפי העיצוב שלפני גרסה 130."
+  ],
+  "technical": "e2e/walk-block.spec.cjs only. Diagnosis: the app had not regressed; the tests were stale. (1) 'a walk is one block...' expected a 4px line spanning every .ronny-time-chip, but since patch 130 planner-polish.css draws the walk line 3px from top:44px, under the head's start/finish time column, and the start sub-row is display:none; it now checks 3px, that the line starts within 8px under .ronny-walk-time, covers the time chips of the visible sub-rows and stays inside the block. (2) 'the block moves as a unit...' and (3) 'a drawing hidden by a new order...' clicked [data-move] buttons that patch 138 hides; a new dragBefore() helper drags the grip with the mouse to just inside the top of the target card (drop before 'e'), waits for the non-invalid .ronny-drop-line, and first waits until #schedule has had no DOM mutation for 600 ms, because the schedule is rebuilt when the stubbed route answers. Same assertions as before on order, Undo, toast and the kept drawing. Locally (Chromium, Playwright 1.64.1): walk-block 10/10, the three fixed tests 3/3 with --repeat-each 3. 'a distant idea does not zoom out any day' (unchanged) failed 2 of 3 under --repeat-each 3 and passed 5/5 alone: timing-sensitive, not addressed here. Backup: backups/2026-11-29_131251UTC_pre143_47a438591e2f."
+}
