@@ -5467,19 +5467,25 @@ async function nameNewPointByLocation(stopId,lat,lng){
  found.stop.name=choice;found.stop.autoPlaceName=true;found.stop.autoViaName=false;save();renderSchedule();renderMarkers();
  const active=$('point-quick');if(active?.classList.contains('open')&&active.dataset.id===stopId){const field=active.querySelector('#quick-name');if(field&&field.value===types[found.stop.type]?.name)field.value=choice;}
 }
-function createPointAtCurrentLevel(point,type,role=null){
- if(planningResolution==='day'){createPointAndEdit(point,type,role);return}
+function createPointAtCurrentLevel(point,type,role=null,draft=null){
+ if(planningResolution==='day'){createPointAndEdit(point,type,role,draft);return}
  const pointId=addOutlinePoint(point,point.name||types[type]?.name||'יעד',type);
  if(pointId){
   editOutlinePoint(pointId);
  }
 }
-function createPointAndEdit(point,type,role=null){
+function createPointAndEdit(point,type,role=null,draft=null){
  const lat=+point.lat,lng=+point.lng;
  if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
  const day=state.days[selectedDay];if(!day)return;
  if(!endpointChoiceAllowed(type,selectedDay)){toast('כבר קיימת נקודת התחלה או סיום ליום זה');return;}
  const newStop={id:uid(),name:point.name||types[type]?.name||'נקודה',autoPlaceName:!point.name&&type!=='note',autoViaName:false,type,time:type==='start'?tripDefaultDepartureTime():findNextTime(),duration:(isMapOnlyPoint({type})||['start','end','via','walkStart','walkTurn','walkEnd'].includes(type))?0:(type==='parking'?15:60),cost:0,lat,lng,description:'',notes:'',segmentId:''};
+ if(draft){
+  newStop.name=draft.name;newStop.autoPlaceName=false;
+  newStop.description=String(draft.description||'');
+  if(!isMapOnlyPoint({...newStop,role})&&Number.isFinite(draft.duration)&&!['start','end','via'].includes(type))newStop.duration=draft.duration;
+  if(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(draft.time||''))newStop.time=draft.time;
+ }
  const replaced=false;
  if(type==='walkTurn'){
   const routes=day.stops.filter(p=>!isMapOnlyPoint(p));
@@ -5489,7 +5495,19 @@ function createPointAndEdit(point,type,role=null){
   }else day.stops.push(newStop);
  }else day.stops.push(newStop);
  if(role&&TripModel.canSwitchRole(newStop)){const wasMapOnly=isMapOnlyPoint(newStop);TripModel.setRole(newStop,role);ronnyPlaceAfterRoleChange(selectedDay,newStop,wasMapOnly)}
- positionRouteEndpoints(day);if(type==='start')day.departureUsesDefault=true;syncWalkingLoops(day);
+ positionRouteEndpoints(day);if(type==='start')day.departureUsesDefault=!draft?.time;syncWalkingLoops(day);
+ if(draft&&!isMapOnlyPoint(newStop)){
+  const route=routeStopsForDay(selectedDay),index=route.findIndex(p=>p.id===newStop.id);
+  if(index>0&&draft.incomingProfile&&type!=='walkStart')newStop.leg={fromId:route[index-1].id,mode:'auto',label:'',path:[],viaPoints:[],minutes:null,profile:draft.incomingProfile};
+  const next=route[index+1];
+  if(next&&draft.outgoingProfile&&type!=='walkStart'&&(!next.leg||next.leg.mode==='auto'))next.leg={fromId:newStop.id,mode:'auto',label:'',path:[],viaPoints:[],minutes:null,profile:draft.outgoingProfile};
+  if(draft.time){
+   if(type==='start')day.timeAnchor={stopId:newStop.id,kind:'departure',time:draft.time};
+   else if(type==='walkStart')day.timeAnchor={stopId:newStop.id,kind:'arrival',time:draft.time};
+   else if(!['end'].includes(type))newStop.timeLock=draft.time;
+   day.scheduleEnabled=true;
+  }
+ }
  selectedStop=newStop.id;if(!isMapOnlyPoint(newStop)){invalidate();retimeAfterOrderChange(selectedDay)}save();renderAll();
  // Deliberately leave map center + zoom untouched on point insertion.
  openPointQuick(newStop.id);
@@ -5643,108 +5661,113 @@ function openSettings(focus='trip'){
  activate(['trip','maps','home','google'].includes(focus)?focus:'trip');
  if(focus==='google')setTimeout(()=>$('google-key')?.focus(),180);
 }
-// Category tree appears at the exact tapped map location, never in the side drawer.
-let contextGroup=null;
-let contextRole=null;
-function mapTreeMarkup(active){
- return `<div class="map-tree-head"><span class="popup-drag-handle" role="button" tabindex="0" title="גרור כדי להזיז את התפריט" aria-label="ידית לגרירת התפריט">${icon('grip-horizontal','small-icon')}</span><div class="map-tree-head-row"><span>${icon('map-pin','small-icon')} ${planningResolution==='day'?'הוספת נקודה':'הוספת יעד למתאר'}</span><button type="button" class="tree-dismiss" data-tree-close aria-label="סגור">${icon('x','small-icon')}</button></div></div>`+
- (planningResolution==='day'?`<div class="tree-role-choice"><span id="tree-role-title">להוסיף בתור</span><div role="group" aria-labelledby="tree-role-title">${TripModel.SWITCHABLE_ROLES.map(r=>`<button type="button" data-tree-role="${r}" aria-pressed="${contextRole===r}" class="${contextRole===r?'selected':''}">${icon(TripModel.ROLE_ICONS[r],'small-icon')}${esc(TripModel.ROLE_LABELS[r])}</button>`).join('')}</div><small>בלי בחירה: לפי ברירת המחדל של הקטגוריה</small></div>`:'')+
- `<div class="map-tree-hint">רחף על קטגוריה לבחירה · ${planningResolution==='day'?'יום '+(selectedDay+1):'מתאר הטיול'} · גרור כדי לסדר</div>`+
- pointGroups.map(g=>`<section class="tree-section" data-tree-group="${g.id}"><button type="button" class="tree-group-btn" data-tree-toggle="${g.id}" aria-expanded="${active===g.id}"><span class="tree-group-dot" style="background:${g.color}"></span><strong>${g.label}</strong>${icon('chevron-down','small-icon')}</button><div class="tree-children ${active===g.id?'open':''}">${pointOrder[g.id].filter(type=>endpointChoiceAllowed(type,selectedDay)).map(type=>`<button type="button" class="tree-point" data-tree-type="${type}" draggable="true" style="--point-accent:${types[type].color}"><span class="tree-drag-grip" title="גרור לשינוי סדר" aria-hidden="true">${icon('grip-vertical','small-icon')}</span><span class="tree-point-symbol">${pointSymbol(type)}</span><span>${types[type].name}</span>${icon('plus','small-icon')}</button>`).join('')}</div></section>`).join('')+
- `<div class="tree-quick-points" aria-label="הוספה מהירה ללא ניווט"><button type="button" class="ronny-poi-wide" data-tree-action="poi">${pointSymbol('poi')} נקודת עניין</button><button type="button" data-tree-action="note">${pointSymbol('note')} הערה</button><button type="button" data-tree-action="idea">${pointSymbol('idea')} רעיון</button></div><div class="tree-more-actions"><button type="button" data-tree-action="street">${icon('external-link','small-icon')} Street View</button><button type="button" data-tree-action="photo">${icon('image-plus','small-icon')} תמונה</button></div>`;
+// One decision at a time. The draft is not written to the trip until Finish.
+let pointWizard=null;
+const POINT_WIZARD_TYPES={
+ stop:[['poi','ביקור או סיור','מוזיאון, מזקקה וכל פעילות אחרת','map-pin'],['walkStart','מסלול הליכה','הליכה עם התחלה וסיום','footprints'],['viewpoint','תצפית או צילום','עצירה לנוף או לצילום','camera'],['parking','חניה','מקום שבו עוצרים לחנות','square-parking'],['dining','ארוחה','מסעדה, קפה או פיקניק','utensils'],['nature','טבע','מקום בטבע לאורך היום','tree-pine'],['fuel','דלק','תדלוק או טעינה','fuel'],['start','תחילת היום','נקודת היציאה','house'],['end','סיום היום','נקודת הסיום או הלינה','bed-double']],
+ timeless:[['poi','נקודת עניין','מקום שרוצים לשמור על המפה','map-pin'],['note','הערה','מידע שקשור למקום','sticky-note'],['idea','רעיון','אפשרות שעדיין לא נכנסה למסלול','lightbulb'],['viewpoint','תצפית או צילום','מקום לתצפית בלי זמן קבוע','camera'],['nature','טבע','מקום בטבע בלי זמן קבוע','tree-pine'],['dining','אוכל','מקום אוכל לשמירה לעתיד','utensils']]
+};
+function wizardRole(){if(pointWizard.intent==='stop'||pointWizard.intent==='via')return 'stop';return pointWizard.type==='idea'?'idea':'side'}
+function wizardTypeLabel(){return pointWizard.type==='via'?'נקודת מעבר':POINT_WIZARD_TYPES[pointWizard.intent]?.find(item=>item[0]===pointWizard.type)?.[1]||types[pointWizard.type]?.name||'נקודה'}
+function wizardHasTime(){return planningResolution==='day'&&pointWizard.intent!=='timeless'}
+function wizardNeedsRoute(){return planningResolution==='day'&&pointWizard.intent!=='timeless'}
+function wizardReadDraft(){
+ const el=$('map-context');if(!pointWizard||pointWizard.step!=='details'&&pointWizard.step!=='route')return;
+ for(const [key,selector] of [['name','[data-wizard-name]'],['time','[data-wizard-time]'],['duration','[data-wizard-duration]'],['description','[data-wizard-description]'],['incomingProfile','[data-wizard-incoming]'],['outgoingProfile','[data-wizard-outgoing]']]){
+  const input=el.querySelector(selector);if(input)pointWizard.draft[key]=input.value;
+ }
+}
+function wizardCard(key,label,description,iconName){return '<button type="button" class="point-wizard-choice" data-wizard-choice="'+key+'"><span class="point-wizard-choice-icon">'+icon(iconName,'small-icon')+'</span><span><strong>'+esc(label)+'</strong><small>'+esc(description)+'</small></span>'+icon('chevron-left','small-icon')+'</button>'}
+function wizardProfileOptions(selected){return '<option value="">ברירת המחדל של הטיול</option>'+Object.entries(TRAVEL_MODES).map(([value,label])=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+esc(label)+'</option>').join('')}
+function wizardRouteNeighbors(){
+ const route=routeStopsForDay(selectedDay),end=route.find(p=>p.type==='end');
+ if(pointWizard.type==='start')return {previous:null,next:route[0]||null};
+ if(pointWizard.type==='end')return {previous:route.at(-1)||null,next:null};
+ const before=route.filter(p=>p!==end);
+ return {previous:before.at(-1)||null,next:end||null};
+}
+function mapTreeMarkup(){
+ if(!pointWizard)pointWizard={step:'intent',intent:null,type:null,draft:{},point:currentContext};
+ const w=pointWizard,step=w.step,number={intent:1,type:2,details:w.intent==='via'?2:3,route:w.intent==='via'?3:4}[step]||1;
+ const total=w.intent==='via'?3:w.intent==='timeless'?3:4;
+ const title={intent:'מה מוסיפים כאן?',type:w.intent==='stop'?'איזו עצירה?':'איזו נקודה?',details:'פרטי '+wizardTypeLabel(),route:'דרכי הגעה והמשך'}[step];
+ const back=step==='intent'?'חזור למפה':'חזור לבחירה הקודמת';
+ let body='';
+ if(step==='intent')body='<p class="point-wizard-intro">בחר מה המקום הזה עושה ביום שלך</p>'+[
+  ['stop','עצירה או פעילות','מקום שנכנס למסלול וללוח הזמנים','calendar-clock'],
+  ['via','נקודת מעבר','מעבר בדרך, בלי שהייה','route'],
+  ['timeless','נקודה ללא זמן','הערה, רעיון או מקום לשמירה','map-pinned']
+ ].map(item=>wizardCard(...item)).join('');
+ if(step==='type')body='<p class="point-wizard-intro">'+(w.intent==='stop'?'בחר את אופי העצירה. אפשר לשנות אחר כך.':'בחר מה לשמור במיקום הזה.')+'</p>'+POINT_WIZARD_TYPES[w.intent].filter(([type])=>endpointChoiceAllowed(type,selectedDay)).map(([type,label,description,ic])=>wizardCard(type,label,description,ic)).join('');
+ if(step==='details'){
+  const d=w.draft,defaultName=w.point?.name||wizardTypeLabel(),duration=w.type==='walkStart'?0:w.type==='parking'?15:60;
+  body='<div class="point-wizard-fields"><label>שם הנקודה<input data-wizard-name maxlength="110" value="'+esc(d.name??defaultName)+'" placeholder="לדוגמה: סיור במזקקה"></label>'+
+   (wizardHasTime()?'<label>'+(w.type==='start'?'שעת יציאה':w.type==='walkStart'?'שעת התחלת ההליכה':'שעת הגעה')+' <small>אפשר להשאיר לחישוב אוטומטי</small><input data-wizard-time type="time" value="'+esc(d.time??(w.type==='start'?tripDefaultDepartureTime():''))+'"></label>':'')+
+   (w.intent==='stop'&&!['start','end'].includes(w.type)?'<label>'+(w.type==='walkStart'?'משך ההליכה הכולל':'משך שהייה')+' (דקות)<input data-wizard-duration type="number" min="0" max="3000" step="5" value="'+esc(d.duration??duration)+'"></label>':'')+
+   '<label>פרטים נוספים <small>לא חובה</small><textarea data-wizard-description rows="2" placeholder="מה חשוב לזכור כאן?">'+esc(d.description||'')+'</textarea></label></div>'+
+   '<button type="button" class="point-wizard-primary" data-wizard-next>'+icon(wizardNeedsRoute()?'arrow-left':'check','small-icon')+(wizardNeedsRoute()?'המשך לדרכי הגעה':'הוסף נקודה')+'</button>';
+ }
+ if(step==='route'){
+  const d=w.draft,{previous,next}=wizardRouteNeighbors();
+  body='<p class="point-wizard-intro">אפשר לבחור אמצעי תנועה עכשיו, או להמשיך עם ברירת המחדל ולערוך נתיב וזמן דרך לאחר ההוספה.</p><div class="point-wizard-fields">'+
+   (previous&&w.type!=='walkStart'?'<label>הדרך אל הנקודה <small>מ־'+esc(previous.name)+'</small><select data-wizard-incoming>'+wizardProfileOptions(d.incomingProfile||'')+'</select></label>':w.type==='walkStart'?'<div class="point-wizard-route-note">תחילת ההליכה תופיע אחרי הנקודה הקודמת ביום.</div>':'')+
+   (next&&w.type!=='walkStart'?(next.leg&&['draw','pencil','straight'].includes(next.leg.mode)?'<div class="point-wizard-route-note">לדרך אל '+esc(next.name)+' יש שרטוט שמור. אפשר לעדכן אותו אחרי הוספת הנקודה.</div>':'<label>הדרך מהנקודה <small>אל '+esc(next.name)+'</small><select data-wizard-outgoing>'+wizardProfileOptions(d.outgoingProfile||'')+'</select></label>'):'')+
+   '<div class="point-wizard-route-note">אחרי ההוספה אפשר לפתוח את הנקודה ולערוך את שני מקטעי הדרך, הזמנים, העלות והסמל.</div></div><button type="button" class="point-wizard-primary" data-wizard-next>'+icon('check','small-icon')+'הוסף ופתח לעריכה</button>';
+ }
+ return '<div class="point-wizard-head"><button type="button" class="point-wizard-back" data-wizard-back aria-label="'+back+'">'+icon('arrow-right','small-icon')+'<span>חזור</span></button><span class="point-wizard-step">'+(step==='intent'?'נקודה חדשה':'שלב '+number+' מתוך '+total)+'</span><button type="button" class="point-wizard-close" data-wizard-close aria-label="סגור">'+icon('x','small-icon')+'</button></div><div class="point-wizard-progress" aria-hidden="true">'+Array.from({length:total},(_,i)=>'<span class="'+(i<number?'active':'')+'"></span>').join('')+'</div><div class="point-wizard-panel"><h3>'+esc(title)+'</h3>'+body+'</div>'+
+  (step==='intent'?'<div class="point-wizard-tools"><button type="button" data-wizard-tool="street">'+icon('scan-eye','small-icon')+' תצוגת רחוב</button><button type="button" data-wizard-tool="photo">'+icon('image-plus','small-icon')+' תמונה</button></div>':'');
+}
+function wizardRender(direction='forward'){
+ const el=$('map-context');el.innerHTML=mapTreeMarkup();el.dataset.wizardStep=pointWizard.step;
+ refreshIcons();keepMapPopoverVisible(el);
+ const panel=el.querySelector('.point-wizard-panel');if(panel&&!ronnyReducedMotion())panel.animate([{opacity:0,transform:'translateX('+(direction==='back'?'-10px':'10px')+')'},{opacity:1,transform:'translateX(0)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
 function showContext(x,y){
- const el=$('map-context');cancelPointTreeHover();el.innerHTML=mapTreeMarkup(contextGroup);
- // Context positions are Leaflet container pixels; map and pane share their origin.
- el.classList.add('open');el.scrollTop=0;
- positionMapPopover(el,{x,y});refreshIcons();
+ const el=$('map-context');pointWizard={step:'intent',intent:null,type:null,draft:{},point:{...currentContext}};
+ wizardRender();el.classList.add('open');el.scrollTop=0;positionMapPopover(el,{x,y});
 }
 function showPointTypeTree(point){
  if(!point||!map)return;hidePointQuick();
- if(planningResolution==='day'&&viewScope==='all'){viewScope='day';$('map-scope').value='day';renderMap();}
+ if(planningResolution==='day'&&viewScope==='all'){viewScope='day';$('map-scope').value='day';renderMap()}
  currentContext={lat:+point.lat,lng:+point.lng,name:point.name||''};
- const pixel=map.latLngToContainerPoint([point.lat,point.lng]);
- contextGroup=null;contextRole=null;showContext(pixel.x,pixel.y);
+ const pixel=map.latLngToContainerPoint([point.lat,point.lng]);showContext(pixel.x,pixel.y);
 }
-let cancelPointTreeHover=()=>{};
-function hideContext(){cancelPointTreeHover();const el=$('map-context');el.classList.remove('open');contextGroup=null;}
-function expandPointTreeGroup(group){
- contextGroup=group;
- const el=$('map-context');
- el.querySelectorAll('[data-tree-group]').forEach(section=>{
-  const on=section.dataset.treeGroup===group;
-  section.querySelector('.tree-children')?.classList.toggle('open',on);
-  section.querySelector('.tree-group-btn')?.setAttribute('aria-expanded',String(on));
- });
- // The tree grows when a branch opens: keep the popup fully inside the map.
- requestAnimationFrame(()=>keepMapPopoverVisible(el));
- setTimeout(()=>keepMapPopoverVisible(el),260);
+function hideContext(){const el=$('map-context');el.classList.remove('open');pointWizard=null;delete el.dataset.wizardStep}
+function wizardBack(){
+ if(!pointWizard)return;wizardReadDraft();
+ const w=pointWizard;if(w.step==='intent'){hideContext();return}
+ if(w.step==='type')w.step='intent';else if(w.step==='details')w.step=w.intent==='via'?'intent':'type';else w.step='details';
+ wizardRender('back');
+}
+function wizardSave(){
+ wizardReadDraft();const w=pointWizard;if(!w)return;
+ const name=String(w.draft.name||'').trim();if(!name){$('map-context').querySelector('[data-wizard-name]')?.focus();return}
+ const duration=Math.max(0,Math.min(3000,Number(w.draft.duration)||0));
+ const draft={...w.draft,name,duration};const point={...w.point,name};const type=w.type,role=wizardRole();
+ hideContext();createPointAtCurrentLevel(point,type,role,draft);
 }
 function initPointTree(){
  const el=$('map-context');if(window.L)L.DomEvent.disableClickPropagation(el);
- // Hover intent: incidental pointer passes must not open other groups.
- const HOVER_DELAY_MS=270;
- let hoverTimer=null,hoverSection=null;
- const clearHover=()=>{
-  clearTimeout(hoverTimer);hoverTimer=null;
-  hoverSection?.classList.remove('hover-pending');hoverSection=null;
- };
- cancelPointTreeHover=clearHover;
- el.addEventListener('pointerover',e=>{
-  if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
-  const section=e.target.closest('[data-tree-group]');
-  if(!section||!el.contains(section)||section.contains(e.relatedTarget))return;
-  clearHover();
-  if(section.dataset.treeGroup===contextGroup||!el.classList.contains('open'))return;
-  hoverSection=section;
-  section.classList.add('hover-pending');
-  hoverTimer=setTimeout(()=>{
-   hoverTimer=null;
-   if(el.classList.contains('open')&&section.isConnected&&section.matches(':hover')&&!dragging&&!sourceTouch)
-    expandPointTreeGroup(section.dataset.treeGroup);
-   clearHover();
-  },HOVER_DELAY_MS);
- });
- el.addEventListener('pointerout',e=>{
-  const section=e.target.closest('[data-tree-group]');
-  if(section&&section===hoverSection&&!section.contains(e.relatedTarget))clearHover();
- });
- el.addEventListener('pointerleave',clearHover);
-
- el.addEventListener('keydown',e=>{const btn=e.target.closest('[data-tree-toggle]');if(btn&&e.key==='ArrowRight'){e.preventDefault();expandPointTreeGroup(btn.dataset.treeToggle)}if(btn&&e.key==='ArrowLeft'){e.preventDefault();expandPointTreeGroup(null)}});
-
  el.addEventListener('click',e=>{
-  const btn=e.target.closest('button');if(!btn)return;
-  if(btn.hasAttribute('data-tree-close')){hideContext();return}
-  if(btn.dataset.treeToggle){clearHover();const group=btn.dataset.treeToggle;expandPointTreeGroup(contextGroup===group?null:group);return}
-  if(btn.dataset.treeRole){contextRole=contextRole===btn.dataset.treeRole?null:btn.dataset.treeRole;el.querySelectorAll('[data-tree-role]').forEach(b=>{const on=b.dataset.treeRole===contextRole;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))});return}
-  if(btn.dataset.treeType){if(e.target.closest('.tree-drag-grip'))return;const p=currentContext,type=btn.dataset.treeType,role=contextRole;hideContext();if(p)createPointAtCurrentLevel(p,type,role);return}
-  if(['poi','note','idea'].includes(btn.dataset.treeAction)){const p=currentContext,type=btn.dataset.treeAction,role=contextRole;hideContext();if(p)createPointAtCurrentLevel(p,type,role);return}
-  if(btn.dataset.treeAction==='street'){const p=currentContext;hideContext();if(p)openGoogleStreetView(p.lat,p.lng)}
-  if(btn.dataset.treeAction==='photo'){const p=currentContext;hideContext();if(p){photoPlacement={lat:p.lat,lng:p.lng};$('photo-file').click()}}
+  const btn=e.target.closest('button');if(!btn||!pointWizard)return;
+  if(btn.matches('[data-wizard-close]')){hideContext();return}
+  if(btn.matches('[data-wizard-back]')){wizardBack();return}
+  if(btn.dataset.wizardTool){const p=pointWizard.point,tool=btn.dataset.wizardTool;hideContext();if(tool==='street')openGoogleStreetView(p.lat,p.lng);else{photoPlacement={lat:p.lat,lng:p.lng};$('photo-file').click()}return}
+  if(btn.dataset.wizardChoice){const w=pointWizard;
+   if(w.step==='intent'){
+    const intent=btn.dataset.wizardChoice;if(intent!==w.intent){w.type=null;w.draft={}}
+    w.intent=intent;if(w.intent==='via'){w.type='via';w.step='details'}else w.step='type';
+   }else if(w.step==='type'){
+    if(w.type!==btn.dataset.wizardChoice)w.draft={};
+    w.type=btn.dataset.wizardChoice;w.step='details';
+   }
+   wizardRender();return;
+  }
+  if(btn.matches('[data-wizard-next]')){wizardReadDraft();if(pointWizard.step==='details'&&wizardNeedsRoute()){if(!String(pointWizard.draft.name||'').trim()){$('map-context').querySelector('[data-wizard-name]')?.focus();return}pointWizard.step='route';wizardRender()}else wizardSave()}
  });
- const shift=(source,target,after)=>{
-  if(!source||!target||source===target||source.closest('[data-tree-group]')!==target.closest('[data-tree-group]'))return;
-  const parent=source.parentElement;const positions=[...parent.children].map(el=>({el,box:el.getBoundingClientRect()}));
-  if(after)target.after(source);else target.before(source);
-  const group=source.closest('[data-tree-group]').dataset.treeGroup;
-  pointOrder[group]=[...parent.querySelectorAll('[data-tree-type]')].map(el=>el.dataset.treeType);persistPointOrder();
-  positions.forEach(({el,box})=>{const now=el.getBoundingClientRect();const dx=box.left-now.left,dy=box.top-now.top;if((dx||dy)&&el.animate)el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}],{duration:230,easing:'ease-out'})});
- };
- let dragging=null,sourceTouch=null,hoverTouch=null;
- el.addEventListener('dragstart',e=>{clearHover();const source=e.target.closest('[data-tree-type]');if(!source)return;dragging=source;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',source.dataset.treeType);source.classList.add('tree-dragging')});
- el.addEventListener('dragover',e=>{const target=e.target.closest('[data-tree-type]');if(target&&dragging&&target.closest('[data-tree-group]')===dragging.closest('[data-tree-group]')){e.preventDefault();e.dataTransfer.dropEffect='move';target.classList.add('tree-drag-over')}});
- el.addEventListener('dragleave',e=>e.target.closest('[data-tree-type]')?.classList.remove('tree-drag-over'));
- el.addEventListener('drop',e=>{const target=e.target.closest('[data-tree-type]');if(!target||!dragging)return;e.preventDefault();const bottom=e.clientY>target.getBoundingClientRect().top+target.offsetHeight/2;shift(dragging,target,bottom);target.classList.remove('tree-drag-over');dragging.classList.remove('tree-dragging');dragging=null});
- el.addEventListener('dragend',()=>{dragging?.classList.remove('tree-dragging');dragging=null;el.querySelectorAll('.tree-drag-over').forEach(x=>x.classList.remove('tree-drag-over'))});
- el.addEventListener('keydown',e=>{const btn=e.target.closest('[data-tree-type]');if(!btn||!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const next=e.key==='ArrowUp'?btn.previousElementSibling:btn.nextElementSibling;if(!next)return;shift(btn,next,e.key==='ArrowDown');btn.focus()});
- el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;clearHover();const grip=e.target.closest('.tree-drag-grip');if(!grip)return;sourceTouch=grip.closest('[data-tree-type]');sourceTouch.classList.add('tree-dragging');grip.setPointerCapture(e.pointerId);e.preventDefault()});
- el.addEventListener('pointermove',e=>{if(!sourceTouch)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tree-type]');hoverTouch?.classList.remove('tree-drag-over');hoverTouch=target;if(target&&target!==sourceTouch)target.classList.add('tree-drag-over')});
- el.addEventListener('pointerup',e=>{if(!sourceTouch)return;const source=sourceTouch,target=hoverTouch;source.classList.remove('tree-dragging');target?.classList.remove('tree-drag-over');sourceTouch=hoverTouch=null;if(target)shift(source,target,e.clientY>target.getBoundingClientRect().top+target.offsetHeight/2)});
- el.addEventListener('pointercancel',()=>{sourceTouch?.classList.remove('tree-dragging');hoverTouch?.classList.remove('tree-drag-over');sourceTouch=hoverTouch=null});
-
+ el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();hideContext()}else if(e.key==='Enter'&&e.target.matches('[data-wizard-name]')){e.preventDefault();el.querySelector('[data-wizard-next]')?.click()}});
 }
-function showPointTypeTreeExpanded(group){const p=currentContext;if(!p)return;const el=$('map-context'),x=parseFloat(el.style.left),y=parseFloat(el.style.top);el.innerHTML=mapTreeMarkup(group);el.style.left=x+'px';el.style.top=y+'px';keepMapPopoverVisible(el);refreshIcons();}
+function showPointTypeTreeExpanded(){if(pointWizard)wizardRender()}
 
 const MAP_PICKER_STYLES=MAP_STYLE_GROUPS.flatMap(group=>group.styles);
 function syncMapBaseSwitch(){

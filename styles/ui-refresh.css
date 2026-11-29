@@ -520,3 +520,41 @@ body.ronny-no-times #planner #schedule .ronny-walk-block:before,body.ronny-no-ti
 /* Patch 142: shared illustrated RONNY identity in the product chrome. */
 .ronny-brand-icon{width:34px;height:34px;flex:0 0 34px;display:block;object-fit:contain;border-radius:10px;filter:drop-shadow(0 4px 8px rgba(52,64,54,.18))}
 @media(max-width:760px){.ronny-brand-icon{display:none}}
+
+/* Patch 144: compact, one-decision-at-a-time point creation. */
+#map-context.map-context{width:304px;max-width:min(304px,calc(100vw - 24px));max-height:min(480px,78vh);padding:0;overflow-y:auto;background:#fffdf8;border:1px solid #d7dfd0;border-radius:18px;box-shadow:0 18px 48px #25382b42}
+#map-context .point-wizard-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 11px 8px;background:#fffdf8eF;border-bottom:1px solid #edf0e8;backdrop-filter:blur(10px)}
+#map-context .point-wizard-back,#map-context .point-wizard-close{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;border:0;border-radius:9px;background:#eef3eb;color:#345643;font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:background .18s,transform .18s}
+#map-context .point-wizard-back{padding:0 8px}#map-context .point-wizard-close{width:30px;margin-inline-start:auto}
+#map-context .point-wizard-back:hover,#map-context .point-wizard-close:hover{background:#dfeadc;transform:translateY(-1px)}
+#map-context .point-wizard-step{font-size:10px;font-weight:750;color:#708374;white-space:nowrap}
+#map-context .point-wizard-progress{display:flex;gap:4px;padding:0 13px 2px}
+#map-context .point-wizard-progress span{height:3px;flex:1;background:#e6eae1;border-radius:3px;transition:background .22s}
+#map-context .point-wizard-progress span.active{background:#6c9575}
+#map-context .point-wizard-panel{padding:11px 12px 13px}
+#map-context .point-wizard-panel h3{margin:0 0 5px;color:#263f30;font-size:16px;line-height:1.25}
+#map-context .point-wizard-intro{margin:0 0 10px;color:#728175;font-size:11px;line-height:1.45}
+#map-context .point-wizard-choice{display:flex;align-items:center;gap:9px;width:100%;min-height:56px;margin:5px 0;padding:7px 9px;border:1px solid #e3eae0;border-radius:12px;background:#fff;text-align:right;color:#2c4132;font:inherit;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s,transform .2s}
+#map-context .point-wizard-choice:hover{background:#f0f6ed;border-color:#9dbca0;box-shadow:0 5px 14px #456a4d1c;transform:translateX(-3px)}
+#map-context .point-wizard-choice:active{transform:scale(.985)}
+#map-context .point-wizard-choice>span:nth-child(2){flex:1;min-width:0}
+#map-context .point-wizard-choice strong{display:block;font-size:12px;line-height:1.35}
+#map-context .point-wizard-choice small{display:block;margin-top:2px;color:#78877b;font-size:10px;line-height:1.35}
+#map-context .point-wizard-choice-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#e8f0e5;color:#4d7656}
+#map-context .point-wizard-choice-icon svg{width:17px;height:17px}
+#map-context .point-wizard-choice>svg:last-child{width:14px;color:#9cafa0}
+#map-context .point-wizard-fields{display:grid;gap:10px;margin:11px 0}
+#map-context .point-wizard-fields label{display:grid;gap:5px;font-size:11px;font-weight:800;color:#3d5744}
+#map-context .point-wizard-fields label small{display:inline;font-weight:500;color:#839185}
+#map-context .point-wizard-fields input,#map-context .point-wizard-fields select,#map-context .point-wizard-fields textarea{box-sizing:border-box;width:100%;min-height:36px;padding:7px 9px;border:1px solid #d7e2d3;border-radius:9px;background:white;color:#263d2e;font:inherit;font-size:12px;outline:none}
+#map-context .point-wizard-fields textarea{resize:vertical}
+#map-context .point-wizard-fields input:focus,#map-context .point-wizard-fields select:focus,#map-context .point-wizard-fields textarea:focus{border-color:#6b9b74;box-shadow:0 0 0 3px #7aa58133}
+#map-context .point-wizard-route-note{padding:9px 10px;border-radius:10px;background:#f2f6ef;color:#657b68;font-size:10.5px;line-height:1.45}
+#map-context .point-wizard-primary{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:39px;margin-top:10px;border:0;border-radius:10px;background:#4d7857;color:white;font:inherit;font-size:12px;font-weight:850;cursor:pointer;transition:background .18s,box-shadow .18s,transform .18s}
+#map-context .point-wizard-primary:hover{background:#3d6849;box-shadow:0 5px 14px #31553b3d;transform:translateY(-1px)}
+#map-context .point-wizard-tools{display:flex;gap:6px;padding:0 12px 12px}
+#map-context .point-wizard-tools button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-height:30px;border:1px solid #e6e9e1;border-radius:9px;background:#f8faf6;color:#6b7e6e;font:inherit;font-size:10px;cursor:pointer}
+#map-context .point-wizard-tools button:hover{background:#eaf1e7;color:#3f6649}
+#map-context button:focus-visible{outline:2px solid #4f8d5c;outline-offset:2px}
+@media(max-width:760px){#map-context.map-context{width:100%;max-width:none;max-height:min(60dvh,520px);border-radius:18px 18px 0 0}#map-context .point-wizard-choice{min-height:60px}#map-context .point-wizard-panel{padding-inline:16px}#map-context .point-wizard-tools{padding-inline:16px}}
+@media(prefers-reduced-motion:reduce){#map-context .point-wizard-choice,#map-context .point-wizard-primary,#map-context .point-wizard-back,#map-context .point-wizard-close,#map-context .point-wizard-progress span{transition:none!important}#map-context .point-wizard-choice:hover,#map-context .point-wizard-primary:hover,#map-context .point-wizard-back:hover,#map-context .point-wizard-close:hover{transform:none}}

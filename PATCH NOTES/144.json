@@ -1,0 +1,10 @@
+{
+  "version": "144",
+  "date": "2026-11-29",
+  "notes": [
+    "תפריט הוספת הנקודה הפך לתהליך קצר: עצירה או פעילות, נקודת מעבר, או נקודה ללא זמן; בהמשך בוחרים סוג, מוסיפים פרטים ויכולים לחזור לכל שלב.",
+    "נקודה נוצרת רק בסיום התהליך. ביטול או חזרה אינם מוסיפים נקודה חלקית לטיול.",
+    "בנקודה מתוזמנת אפשר לבחור אמצעי תנועה לדרך אליה ולדרך שאחריה. עריכת הנתיב המלא ושאר פרטי הנקודה זמינה מיד לאחר ההוספה."
+  ],
+  "technical": "Compact point wizard in scripts/src/52-drawer-navigation.js and styles/ui-refresh.css; scripts/app.js rebuilt. e2e/role-night.spec.cjs updated with creation, Back, cancel, route and fixed-arrival tests. Existing walking-loop model is unchanged. Backup: backups/2026-11-29_191128UTC_pre144_72ff7bf40e2d."
+}

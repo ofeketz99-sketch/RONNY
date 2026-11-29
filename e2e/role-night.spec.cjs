@@ -78,12 +78,74 @@ test('the add-point menu creates a scheduled restaurant directly',async({page})=
  await page.evaluate(()=>document.querySelector('#panel-add').click());
  const menu=page.locator('#map-context');
  await expect(menu).toHaveClass(/open/);
- await menu.locator('[data-tree-role="stop"]').click();
- await expect(menu.locator('[data-tree-role="stop"]')).toHaveAttribute('aria-pressed','true');
- await menu.locator('[data-tree-toggle="activity"]').click();
- await menu.locator('[data-tree-type="dining"]').click();
+ await menu.locator('[data-wizard-choice="stop"]').click();
+ await menu.locator('[data-wizard-choice="dining"]').click();
+ await menu.locator('[data-wizard-name]').fill('ארוחת צהריים');
+ await menu.locator('[data-wizard-duration]').fill('90');
+ await menu.locator('[data-wizard-next]').click();
+ await expect(menu).toHaveAttribute('data-wizard-step','route');
+ await menu.locator('[data-wizard-next]').click();
  await expect.poll(async()=>(await savedTrip(page)).days[0].stops.find(s=>s.type==='dining'&&s.id!=='food')?.role).toBe('stop');
  const route=await routeIds(page);expect(route.length).toBe(4);expect(route[0]).toBe('a');expect(route.at(-1)).toBe('b');
+});
+
+test('point creation keeps a draft across Back and writes only after Finish',async({page})=>{
+ await boot(page);
+ await page.evaluate(()=>document.querySelector('#panel-add').click());
+ const menu=page.locator('#map-context');
+ await menu.locator('[data-wizard-choice="stop"]').click();
+ await menu.locator('[data-wizard-choice="poi"]').click();
+ await menu.locator('[data-wizard-name]').fill('סיור במזקקה');
+ await menu.locator('[data-wizard-duration]').fill('90');
+ await menu.locator('[data-wizard-next]').click();
+ expect((await savedTrip(page)).days[0].stops.some(s=>s.name==='סיור במזקקה')).toBe(false);
+ await menu.locator('[data-wizard-back]').click();
+ await expect(menu.locator('[data-wizard-name]')).toHaveValue('סיור במזקקה');
+ await menu.locator('[data-wizard-back]').click();
+ await expect(menu).toHaveAttribute('data-wizard-step','type');
+ await menu.locator('[data-wizard-choice="poi"]').click();
+ await expect(menu.locator('[data-wizard-duration]')).toHaveValue('90');
+ await menu.locator('[data-wizard-next]').click();
+ await menu.locator('[data-wizard-next]').click();
+ await expect.poll(async()=>(await savedTrip(page)).days[0].stops.find(s=>s.name==='סיור במזקקה')?.duration).toBe(90);
+ await expect(page.locator('#point-quick')).toHaveClass(/open/);
+ expect(page.ronnyErrors).toEqual([]);
+});
+
+test('a cancelled timeless point does not enter the trip',async({page})=>{
+ await boot(page);
+ const before=(await savedTrip(page)).days[0].stops.length;
+ await page.evaluate(()=>document.querySelector('#panel-add').click());
+ const menu=page.locator('#map-context');
+ await menu.locator('[data-wizard-choice="timeless"]').click();
+ await menu.locator('[data-wizard-choice="note"]').click();
+ await menu.locator('[data-wizard-name]').fill('מקום יפה');
+ await menu.locator('[data-wizard-back]').click();
+ await menu.locator('[data-wizard-back]').click();
+ await menu.locator('[data-wizard-back]').click();
+ await expect(menu).not.toHaveClass(/open/);
+ expect((await savedTrip(page)).days[0].stops.length).toBe(before);
+ expect(page.ronnyErrors).toEqual([]);
+});
+
+test('route choices and a fixed arrival are saved with a new parking stop',async({page})=>{
+ await boot(page);
+ await page.evaluate(()=>document.querySelector('#panel-add').click());
+ const menu=page.locator('#map-context');
+ await menu.locator('[data-wizard-choice="stop"]').click();
+ await menu.locator('[data-wizard-choice="parking"]').click();
+ await menu.locator('[data-wizard-name]').fill('חניון המזח');
+ await menu.locator('[data-wizard-time]').fill('11:30');
+ await menu.locator('[data-wizard-duration]').fill('20');
+ await menu.locator('[data-wizard-next]').click();
+ await menu.locator('[data-wizard-incoming]').selectOption('walking');
+ await menu.locator('[data-wizard-outgoing]').selectOption('driving');
+ await menu.locator('[data-wizard-next]').click();
+ await expect.poll(async()=>findStop(await savedTrip(page),'b')?.leg?.profile).toBe('driving');
+ const saved=await savedTrip(page),parking=saved.days[0].stops.find(s=>s.name==='חניון המזח');
+ expect(parking).toMatchObject({type:'parking',duration:20,timeLock:'11:30',leg:{fromId:'m',profile:'walking'}});
+ expect(findStop(saved,'b').leg.fromId).toBe(parking.id);
+ expect(page.ronnyErrors).toEqual([]);
 });
 
 test('a night is one place: one marker, one name, one cost',async({page})=>{
