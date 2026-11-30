@@ -1,0 +1,8 @@
+{
+  "version": "147",
+  "date": "2026-11-30",
+  "notes": [
+    "הפרסום האוטומטי של האתר רץ רק אחרי שכל הבדיקות עברו. אין שינוי באתר עצמו."
+  ],
+  "technical": ".github/workflows/publish.yml: plan, verify (npm test and Chromium tests on the exact merged result, no credentials) and publish (same commits, same tree, stops if main moved). Conditions tested on temporary repositories. 146 is used by feat/keyboard-arrow-navigation. Backups: backups/2026-11-30_2049UTC_pre-publish-gate_3b7deaa, backups/2026-11-30_2049UTC_pre-147_3e7aa5f."
+}
