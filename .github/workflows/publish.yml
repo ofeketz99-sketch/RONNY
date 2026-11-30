@@ -1,5 +1,7 @@
-
 name: Publish RONNY
+
+# Every third day, and on demand: merge dev into main, but only after the exact merged result
+# passed the unit tests and the Chromium browser tests. A failing test stops the publish.
 
 on:
   schedule:
@@ -7,37 +9,130 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: publish-ronny
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      main_sha: ${{ steps.plan.outputs.main_sha }}
+      dev_sha: ${{ steps.plan.outputs.dev_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
-
-      - name: Sync dev to production
+          persist-credentials: false
+      - name: Decide whether there is something to publish
+        id: plan
         shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
-          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT" == "schedule" ]]; then
             days=$(( $(date -u +%s) / 86400 ))
             if (( days % 3 != 0 )); then
               echo "Not a publishing day"
               exit 0
             fi
           fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git fetch origin dev
-
-          if git merge-base --is-ancestor origin/dev HEAD; then
+          main_sha=$(git rev-parse HEAD)
+          dev_sha=$(git rev-parse origin/dev)
+          if git merge-base --is-ancestor "$dev_sha" "$main_sha"; then
             echo "No new changes"
             exit 0
           fi
+          {
+            echo "main_sha=$main_sha"
+            echo "dev_sha=$dev_sha"
+            echo "publish=true"
+          } >> "$GITHUB_OUTPUT"
+          echo "To publish: dev $dev_sha into main $main_sha"
 
-          git merge --no-edit origin/dev
+  verify:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tree: ${{ steps.merge.outputs.tree }}
+    steps:
+      # Runs the code being tested, so it holds no credentials and cannot push.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.main_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build the merged result
+        id: merge
+        shell: bash
+        env:
+          DEV_SHA: ${{ needs.plan.outputs.dev_sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git merge --no-edit "$DEV_SHA"; then
+            echo "::error::dev does not merge cleanly into main. Merge main into dev first."
+            exit 1
+          fi
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate build and run all tests
+        run: npm test
+      - name: Install isolated browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.64.1
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests on a local static server
+        run: npx playwright test --config=playwright.config.cjs --retries=2
+        env:
+          CI: 'true'
+      - name: Preserve screenshots and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-browser-failures
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [plan, verify]
+    if: needs.plan.outputs.publish == 'true' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish exactly what was tested
+        shell: bash
+        env:
+          MAIN_SHA: ${{ needs.plan.outputs.main_sha }}
+          DEV_SHA: ${{ needs.plan.outputs.dev_sha }}
+          TREE: ${{ needs.verify.outputs.tree }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ "$(git rev-parse HEAD)" != "$MAIN_SHA" ]]; then
+            echo "::error::main changed while the tests ran. Nothing was published; run again."
+            exit 1
+          fi
+          git merge --no-edit "$DEV_SHA"
+          if [[ -z "$TREE" || "$(git rev-parse 'HEAD^{tree}')" != "$TREE" ]]; then
+            echo "::error::The merge is not the result that was tested. Nothing was published."
+            exit 1
+          fi
           git push origin HEAD:main
