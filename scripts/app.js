@@ -5807,7 +5807,8 @@ function syncMapBaseSwitch(){
 function initMapBaseSwitch(){
  const wrapper=$('map-base-switch');if(!wrapper)return;
  const toggle=()=>setMapStyle(state.settings.mapStyle===mapPrefs.quickMaps[0]?mapPrefs.quickMaps[1]:mapPrefs.quickMaps[0]);
- wrapper.onclick=e=>{const menu=$('map-picker-menu'),trigger=$('map-picker-toggle');if(menu)menu.hidden=true;trigger?.setAttribute('aria-expanded','false');
+ // Patch 148: a mouse click must not leave the focus here, or left/right would switch maps instead of days.
+ wrapper.onclick=e=>{if(e.detail>0&&wrapper.contains(document.activeElement))document.activeElement.blur();const menu=$('map-picker-menu'),trigger=$('map-picker-toggle');if(menu)menu.hidden=true;trigger?.setAttribute('aria-expanded','false');
   // While a third map is shown, the clicked icon names the wanted map.
   const chosen=e.target.closest?.('[data-map-base]')?.dataset.mapBase;
   if(chosen&&!mapPrefs.quickMaps.includes(state.settings.mapStyle))setMapStyle(chosen);else toggle()};
@@ -6510,6 +6511,32 @@ function openOutlineDayAssignment(){const points=currentOutline().points;if(!poi
  dlg.querySelector('#ronny-anchor-count')?.focus();refreshIcons();
 }
 
+// Patch 146: keyboard arrows on the detailed day — up/down step through the points, left/right through the days (RTL: left is next).
+function ronnyArrowNavBlocked(target){
+ // A closed panel can keep the keyboard focus; only an open one counts as typing.
+ const panel=target?.closest?.('#drawer,#point-quick,#leg-editor,#map-context'),stale=panel&&!panel.classList.contains('open');
+ if(!stale&&target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"],[role="separator"],[role="slider"],[role="menu"],[role="dialog"],[role="alertdialog"],dialog'))return true;
+ if(planningResolution!=='day'||ronnyBulkMode)return true;
+ // An unfinished map action must not be cancelled by changing the point or day.
+ if(ronnyMeasure.active||savedPinPlacementId||outlineMoveModeId||newTripSetupDraft||forcedRelocateSession||pointMoveModeId||drawLegSession||forcedPointSession||homePickMode||photoPlacement||routeEdit)return true;
+ // Patch 148: the point card, leg card and the first step of the add-point menu open on any map click, so they do not block the arrows.
+ // Focus inside them was already blocked above; a drawing being edited or a point draft still blocks.
+ if(activeDrawEditLeg!==null||($('map-context')?.classList.contains('open')&&pointWizard&&pointWizard.step!=='intent'))return true;
+ if(document.querySelector('#drawer.open,#outline-map-add.open,#layer-filter-panel.open,#search-results.open,#ronny-day-groups-panel:not([hidden]),#map-picker-menu:not([hidden]),#map-day-menu:not([hidden]),dialog[open],.map-confirm-card,#ronny-anchor-dialog,#excel-preview'))return true;
+ return daysManagerIsOpen();
+}
+function ronnyArrowNavKey(e){
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||ronnyArrowNavBlocked(e.target))return;
+ const vertical=e.key==='ArrowUp'||e.key==='ArrowDown',dir=e.key==='ArrowDown'||e.key==='ArrowLeft'?1:-1;
+ if(vertical&&!ronnyPointNavList().length)return;
+ // Stops the focused Leaflet map from also panning on the same key.
+ e.preventDefault();e.stopImmediatePropagation();
+ if(e.repeat)return;
+ if(!vertical){if(selectedDay+dir<0||selectedDay+dir>=state.days.length)return;hidePointQuick();selectDay(selectedDay+dir);return}
+ ronnyPointNavStep(dir);
+ // Bring the card into view, but leave a collapsed planner collapsed.
+ if(selectedStop&&innerWidth>760&&!document.querySelector('.app')?.classList.contains('planner-collapsed'))revealPlanningCardFromMap(selectedStop);
+}
 function bind(){
  // Patch 135: map tools do not stack. Opening layers, the map picker or measuring closes the others.
  document.addEventListener('click',e=>{
@@ -6519,6 +6546,7 @@ function bind(){
   if(b.id!=='map-distance-measure'&&ronnyMeasure.active)ronnyMeasureDeactivate();
  },true);
 initResolutionUI();initDayNavigation();
+ document.addEventListener('keydown',ronnyArrowNavKey);
  const undoButton=$('ronny-undo');
  if(undoButton){undoButton.onclick=ronnyUndoLast;ronnyUpdateUndoButton();}
  document.addEventListener('keydown',e=>{

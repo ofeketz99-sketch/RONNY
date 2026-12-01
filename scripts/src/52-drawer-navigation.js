@@ -383,7 +383,8 @@ function syncMapBaseSwitch(){
 function initMapBaseSwitch(){
  const wrapper=$('map-base-switch');if(!wrapper)return;
  const toggle=()=>setMapStyle(state.settings.mapStyle===mapPrefs.quickMaps[0]?mapPrefs.quickMaps[1]:mapPrefs.quickMaps[0]);
- wrapper.onclick=e=>{const menu=$('map-picker-menu'),trigger=$('map-picker-toggle');if(menu)menu.hidden=true;trigger?.setAttribute('aria-expanded','false');
+ // Patch 148: a mouse click must not leave the focus here, or left/right would switch maps instead of days.
+ wrapper.onclick=e=>{if(e.detail>0&&wrapper.contains(document.activeElement))document.activeElement.blur();const menu=$('map-picker-menu'),trigger=$('map-picker-toggle');if(menu)menu.hidden=true;trigger?.setAttribute('aria-expanded','false');
   // While a third map is shown, the clicked icon names the wanted map.
   const chosen=e.target.closest?.('[data-map-base]')?.dataset.mapBase;
   if(chosen&&!mapPrefs.quickMaps.includes(state.settings.mapStyle))setMapStyle(chosen);else toggle()};

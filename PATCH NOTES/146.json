@@ -1,0 +1,10 @@
+{
+  "version": "146",
+  "date": "2026-11-30",
+  "notes": [
+    "ניווט בחצי המקלדת במחשב: חץ למטה ולמעלה עוברים לנקודה הבאה והקודמת ביום, והמפה מתמרכזת עליה.",
+    "חץ שמאלה עובר ליום הבא וחץ ימינה ליום הקודם.",
+    "החצים לא פועלים בזמן הקלדה, כשחלונית פתוחה, בבחירה מרובה או באמצע פעולה במפה כמו מדידה או שרטוט."
+  ],
+  "technical": "66-event-bindings.js: ronnyArrowNavBlocked, ronnyArrowNavKey on document keydown, reusing ronnyPointNavStep (patch 140) and selectDay; stopImmediatePropagation keeps the focused Leaflet map from panning. Key repeat is ignored. Detailed day only. scripts/app.js rebuilt. New e2e/keyboard-arrow-nav.spec.cjs (4 tests, Chromium, passing locally). Not tested in Firefox or Safari. Backup: backups/2026-11-30_130738UTC_pre146_3e7aa5fa19c3."
+}

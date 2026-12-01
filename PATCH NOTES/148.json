@@ -1,0 +1,10 @@
+{
+  "version": "148",
+  "date": "2026-12-01",
+  "notes": [
+    "ניווט בחצי המקלדת (פאץ׳ 146) שולב בגרסה הראשית של הפיתוח. עד עכשיו הוא נשאר בענף נפרד ולא הגיע לאתר.",
+    "החצים עובדים גם אחרי לחיצה על נקודה במפה, על מקטע דרך או על שטח ריק: הכרטיס נסגר, השינויים בו נשמרים ועוברים לנקודה או ליום הבא.",
+    "אחרי החלפת מפת רקע בעכבר, חץ שמאלה וימינה עוברים בין ימים ולא מחליפים שוב את המפה."
+  ],
+  "technical": "Merges f644d8c (146) onto dev 3013170; conflicts only in PATCH NOTES/index.json and PROJECT_CONTEXT.md. 66-event-bindings.js: ronnyArrowNavBlocked no longer blocks on an open #point-quick, #leg-editor or first-step #map-context; still blocks when the focus is inside them, while a drawn leg is edited (activeDrawEditLeg) or a point draft is past the first step, and on #outline-map-add. Day arrows call hidePointQuick (autosave flush) first and do nothing at the ends. 52-drawer-navigation.js: a pointer click on the base-map switch blurs it. scripts/app.js rebuilt. e2e/keyboard-arrow-nav.spec.cjs: 4 new tests. Not tested in Firefox or Safari. Backups: backups/2026-12-01_070005UTC_pre148_3013170524a7, backups/2026-12-01_070005UTC_pre148_f644d8c6b9e1."
+}
