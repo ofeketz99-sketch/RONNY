@@ -110,3 +110,33 @@
  .ronny-locate-btn{width:36px!important;height:36px!important;border-radius:12px!important}
  .ronny-locate-btn svg{width:19px!important;height:19px!important}
 }
+
+/* Patch 149: phone UX polish from a walk-through at 375px.
+   Touch-first details only: nothing is hidden that was visible before, and the desktop layout is untouched. */
+@media (max-width:760px){
+ /* Touch behaviour: no grey tap flash, no pull-to-refresh that reloads mid-edit, scrolling stays inside sheets. */
+ *{-webkit-tap-highlight-color:transparent}
+ html,body{overscroll-behavior:none}
+ .planner,#schedule,#point-quick,#drawer .drawer-body{overscroll-behavior:contain}
+ /* iPhone zooms the whole page into any field under 16px; 16px keeps the layout still while typing. */
+ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important}
+
+ /* Bottom tabs read right to left like the rest of the app: plan · map · trips. */
+ .rail{direction:rtl!important}
+
+ /* Schedule cards: the desktop hover fade drew a stray curved line over the buttons on touch.
+    Plain icon buttons instead, so the stop name gets the width back. */
+ #planner #schedule .stop .stop-body .stop-tools,#planner #schedule .stop.focused .stop-body .stop-tools,#planner #schedule .ronny-walk-sub .stop-body .stop-tools{padding:0!important;gap:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ #planner #schedule .stop .stop-body .stop-tools .micro{width:38px!important;height:38px!important;border-radius:10px!important}
+ #planner #schedule .stop .stop-body .stop-tools .micro:active{background:var(--rx-accent-soft,#e7f0e9)!important}
+ #planner #schedule .stop .stop-body .stop-tools .micro svg{width:18px!important;height:18px!important}
+
+ /* Trips: three footer buttons did not fit and "new trip" was cut off. New trip on its own row, the two file actions below. */
+ #drawer-footer:has(#library-new){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important}
+ #drawer-footer:has(#library-new) .btn{justify-content:center!important;min-height:44px!important;margin:0!important;white-space:nowrap;font-size:13px!important}
+ #drawer-footer #library-new{grid-column:1/-1;order:-1}
+ #drawer #drawer-kicker{display:none!important}
+ #drawer .library-item .ronny-trip-summ strong{font-size:15px!important}
+ #drawer .library-item .ronny-trip-summ small{font-size:12px!important}
+ #drawer .library-item .ronny-trip-expand{width:40px!important;height:40px!important}
+}

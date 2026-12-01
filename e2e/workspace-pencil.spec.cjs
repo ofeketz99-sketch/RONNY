@@ -18,20 +18,32 @@ const workspaceTrip={version:3,title:'שחזור סביבת עבודה',startDat
 ]};
 test('refresh restores selected day and the manually adjusted map viewport',async({page})=>{
  await fixture(page,workspaceTrip,'ronny-workspace-fixture');
+ const getWorkspace=()=>page.evaluate(()=>{
+  const active=localStorage.getItem('ronny-active-trip-v1');
+  return JSON.parse(localStorage.getItem('ronny-workspace-v1:'+active)||'null');
+ });
+ // Since patch 135 the day is reached with flyToBounds, and the view is saved at the start of the flight too.
+ // Wait for the map to stop moving, then for the saved view to stop changing, before each step.
+ const settle=()=>expect.poll(()=>page.evaluate(async()=>{
+  const at=()=>{const r=document.querySelector('.leaflet-marker-icon[data-ronny-stop-id="b2"]')?.getBoundingClientRect();return r?r.x+','+r.y:''};
+  const a=at();await new Promise(r=>setTimeout(r,250));return a!==''&&a===at();
+ })).toBe(true);
+ const savedView=async()=>{const a=JSON.stringify(await getWorkspace());await page.waitForTimeout(400);return a===JSON.stringify(await getWorkspace())?JSON.parse(a):null};
  await page.locator('.day-pill').nth(1).click();
  await expect(page.locator('.day-pill').nth(1)).toHaveClass(/active/);
+ await settle();
+ await expect.poll(async()=>(await savedView())?.dayId).toBe('ws-b');
+ const dayView=await getWorkspace();
  const plus=page.locator('.leaflet-control-zoom-in');
  await plus.click();
+ await settle();
  const bounds=await page.locator('#map').boundingBox();
  await page.mouse.move(bounds.x+bounds.width*0.6,bounds.y+bounds.height*0.53);
  await page.mouse.down();
  await page.mouse.move(bounds.x+bounds.width*0.49,bounds.y+bounds.height*0.46,{steps:8});
  await page.mouse.up();
- const getWorkspace=()=>page.evaluate(()=>{
-  const active=localStorage.getItem('ronny-active-trip-v1');
-  return JSON.parse(localStorage.getItem('ronny-workspace-v1:'+active)||'null');
- });
- await expect.poll(async()=>{const s=await getWorkspace();return s?.dayId==='ws-b'&&s?.zoom>0;}).toBeTruthy();
+ // The saved view must be the one after the manual zoom and drag, not the one the day click wrote.
+ await expect.poll(async()=>{const s=await savedView();return !!s&&s.dayId==='ws-b'&&s.zoom===dayView.zoom+1&&s.lat!==dayView.lat;}).toBeTruthy();
  const before=await getWorkspace();
  expect(before.scope).toBe('day');
  await page.reload({waitUntil:'domcontentloaded'});

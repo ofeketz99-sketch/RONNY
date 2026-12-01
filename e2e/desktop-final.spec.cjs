@@ -58,6 +58,14 @@ async function move(page,box,dx,dy){
   await page.mouse.move(x+dx,y+dy,{steps:12});
   await page.mouse.up();
 }
+// Since patch 135 a day view is reached with flyToBounds (about 0.9 s). Clicks made during the flight land
+// on the intermediate view, far from the final one, so wait until a route marker stops moving.
+async function settle(page){
+  await expect.poll(()=>page.evaluate(async()=>{
+    const at=()=>{const r=document.querySelector('.leaflet-marker-icon[data-ronny-stop-id="finish"]')?.getBoundingClientRect();return r?r.x+','+r.y:''};
+    const a=at();await new Promise(r=>setTimeout(r,250));return a!==''&&a===at();
+  })).toBe(true);
+}
 async function clickMap(page,x,y){
   const box=await page.locator('#map').boundingBox();
   expect(box).toBeTruthy();
@@ -108,10 +116,13 @@ test('a day point can be repositioned by direct drag without entering edit mode'
 
 test('ordinary route drawing supports vertex drag and survives reload',async({page})=>{
   await open(page);
+  await settle(page);
   await page.locator('.leg-open[data-leg-index="1"]').click();
   await expect(page.locator('#leg-editor')).toHaveClass(/open/);
   await page.locator('[data-leg-mode="draw"]').click();
   await expect(page.locator('#leg-draw-banner')).toHaveClass(/active/);
+  // Opening the leg moves the map once more to fit the road beside the editor.
+  await settle(page);
   await clickMap(page,.35,.54);
   await clickMap(page,.61,.65);
   await expect(page.locator('#leg-draw-banner strong')).toContainText('2 נקודות');
@@ -126,6 +137,7 @@ test('ordinary route drawing supports vertex drag and survives reload',async({pa
     return !!current&&(Math.abs(current[0]-from[0])+Math.abs(current[1]-from[1])>.000001);
   }).toBeTruthy();
   await page.locator('#leg-finish').click();
+  await expect.poll(async()=>(await saved(page))?.days?.[0]?.stops?.[1]?.leg?.mode).toBe('draw');
   const shape=(await saved(page)).days[0].stops[1].leg;
   expect(shape.mode).toBe('draw');
   expect(shape.path).toHaveLength(2);

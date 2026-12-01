@@ -3427,6 +3427,7 @@ function ronnySyncSeparatorValues(){
 function renderSchedule(){
  // Patch 133: a day with locked times is recalculated the first time it is shown, so locks and gaps are right after loading.
  if(!ronnyTimeGaps.has(selectedDay)&&(state.days[selectedDay]?.stops||[]).some(p=>p.timeLock)){ronnyTimeGaps.set(selectedDay,new Map());retimeAfterOrderChange(selectedDay)}
+ try{ronnyQuickTimeSync?.()}catch(e){console.error('RONNY editor time sync failed',e)}
  renderCompactDaySummary();ronnyClampPlannerUpper();const b=$('ronny-default-departure');if(b){b.querySelector('span').textContent=tripDefaultDepartureTime();b.onclick=()=>openSettings('trip')}const legacyNotePanel=$('planner-notes');if(legacyNotePanel)legacyNotePanel.hidden=true;let list=stops();const nightIndex=ronnyNightIndex(),countedCosts=TripModel.costsFromIndex(nightIndex);$('stop-count').textContent=list.length+' עצירות';$('auto-time').title='תזמון לפי סדר העצירות וזמני הדרך. כשהניתוב אינו זמין, השעות מסומנות כאומדן בלבד';$('day-budget').textContent=money((state.days[selectedDay]?.stops||[]).reduce((a,s)=>a+ronnyCountedCost(s,countedCosts),0)+(state.extraExpenses||[]).filter(x=>x.dayId===state.days[selectedDay]?.dayId).reduce((a,x)=>a+(Number(x.amount)||0),0));if(!list.length){$('schedule').innerHTML=ronnyBulkToolbar('day')+dayOutlineBridgeHTML()+ronnyDayLinkBand(selectedDay-1)+mapSidePointsHTML()+`<div class="no-stops"><span style="font-size:32px">🧭</span><strong>${(state.days[selectedDay]?.stops||[]).some(isMapOnlyPoint)?'עדיין אין נקודות דרך':'היום הזה עדיין ריק'}</strong><p>הוסף נקודת התחלה, מעבר, עצירה או סיום כדי ליצור נתיב נסיעה.</p><button class="btn btn-primary" id="empty-add">${icon('plus')} הוספת עצירה</button></div>`;$('empty-add').onclick=()=>openStopForm();bindRonnyBulkToolbar($('schedule'),'day');bindMapSidePoints();bindDayOutlineBridge();$('schedule').querySelectorAll('.ronny-link-band').forEach(b=>b.onclick=()=>ronnyOpenDayLink(+b.dataset.dayLink));refreshIcons();return}
 const walkUnits=TripStateCommands.routeUnits(list).filter(u=>u.walk);const scheduleCards=list.map((s,i)=>{
  const walkUnit=walkUnits.find(u=>i>=u.from&&i<=u.to),walkFirst=!!walkUnit&&i===walkUnit.from,walkEdge=walkFirst||(!!walkUnit&&i===walkUnit.to);
@@ -5082,6 +5083,7 @@ function changeExistingPointType(id,nextType){
  }
  save();renderAll();openPointQuick(id);toast('סוג הנקודה עודכן');
 }
+var ronnyQuickTimeSync=null; // set by the open point editor; renderSchedule calls it (patch 149)
 function openPointQuick(id){
  closeLegEditor();if(drawLegSession)stopLegDrawing();
  const obj=getStop(id);if(!obj||!map)return;
@@ -5197,6 +5199,9 @@ function openPointQuick(id){
  if(rememberedPosition){el.style.left=rememberedPosition.left;el.style.top=rememberedPosition.top;keepMapPopoverVisible(el)}
  else{el.dataset.wasMoved='no';positionMapPopover(el,pt)}
  let pending=null,timeEditIntent=null;
+ // Patch 149: the arrival the field last showed. Routing can retime the point while the editor is open; the field
+ // then still shows the old time, and comparing it with stop.time read that as a typed time and locked it on close.
+ let shownTime=el.querySelector('#quick-time')?.value||'';
  const fields=()=>({name:el.querySelector('#quick-name'),description:el.querySelector('#quick-description'),time:el.querySelector('#quick-time'),duration:el.querySelector('#quick-duration'),departure:el.querySelector('#quick-outbound'),walkTurn:el.querySelector('#ronny-walk-turn-time'),walkFinish:el.querySelector('#ronny-walk-finish-time')});
  const commit=()=>{
   clearTimeout(pending);pending=null;
@@ -5208,11 +5213,12 @@ function openPointQuick(id){
   stop.description=f.description.value;
   const validClock=value=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
   const walkClockMessage='השעה מוקדמת מהנקודה שלפניה בהליכה. בהליכת לילה הטווח חייב להיות קצר מ־12 שעות.';
-  if(stop.type==='walkTurn'&&validClock(f.time.value)&&f.time.value!==stop.time&&timeEditIntent!=='departure'){
+  const timeTouched=f.time.value!==shownTime;
+  if(stop.type==='walkTurn'&&timeTouched&&validClock(f.time.value)&&f.time.value!==stop.time&&timeEditIntent!=='departure'){
    const walkRoute=routeStopsForDay(target.day),at=walkRoute.findIndex(p=>p.id===id),owner=at>0?walkRoute.slice(0,at).reverse().find(p=>p.type==='walkStart'):null;
    if(owner&&TripModel.walkClockIssue(owner.time,f.time.value,owner.walkFinishClock)){f.time.value=stop.time;toast(walkClockMessage)}
   }
-  const arrivalChanged=validClock(f.time.value)&&f.time.value!==oldTime;
+  const arrivalChanged=timeTouched&&validClock(f.time.value)&&f.time.value!==oldTime;
   const duration=f.duration?Number(f.duration.value):oldDuration;
   if(Number.isFinite(duration))stop.duration=Math.max(0,Math.min(3000,duration));
   const departureChanged=!!f.departure&&timeEditIntent==='departure'&&
@@ -5245,7 +5251,7 @@ function openPointQuick(id){
   if(walkTurnAdjusted)walkOwner.walkTurnClock=f.time.value;
   // Patch 130: a typed arrival places the point by its time (and asks when it overlaps).
   if(arrivalChanged&&timeEditIntent!=='departure'&&!walkTurnAdjusted&&ronnyCanPlaceByTime(stop)&&ronnyPlaceByTime(target.day,id,f.time.value)){
-   timeEditIntent=null;if(f.time.isConnected)f.time.value=stop.time;
+   timeEditIntent=null;if(f.time.isConnected)f.time.value=stop.time;shownTime=f.time.value;
    const label=el.querySelector('#quick-save-state');if(label)label.textContent='נשמר';
    save();renderMarkers();renderSchedule();return;
   }
@@ -5276,6 +5282,7 @@ function openPointQuick(id){
   // they must not establish a new anchor at this stop or shift preceding legs.
   if(timingChanged){if(arrivalAdjustedLeg)invalidate();retimeAfterOrderChange(target.day,newAnchor?routeStopsForDay(target.day).findIndex(x=>x.id===id):0);}
   if(f.time!==document.activeElement)f.time.value=stop.time;
+  if(f.time!==document.activeElement||timeTouched)shownTime=f.time.value;
   if(f.duration&&f.duration!==document.activeElement)f.duration.value=String(stop.duration);
   if(f.departure&&f.departure!==document.activeElement)f.departure.value=quickEndTime(stop.time,stop.duration).slice(0,5);
   const label=el.querySelector('#quick-save-state');if(label)label.textContent='נשמר';
@@ -5285,6 +5292,15 @@ function openPointQuick(id){
   if(enableSchedule){renderPlanningResolution();el.querySelector('.ronny-time-schedule-note')?.remove()}
  };
  activeQuickCommit=commit;
+ // Patch 149: when the schedule is retimed under an open editor (routing finished, an earlier stop changed),
+ // show the new time, unless the user is typing or already changed the field.
+ ronnyQuickTimeSync=()=>{
+  if(!el.classList.contains('open')||el.dataset.id!==id)return;
+  const target=getStop(id),f=fields();if(!target||!f.time||f.time===document.activeElement||f.time.value!==shownTime)return;
+  const t=target.stop.time;if(!t||t===f.time.value)return;
+  f.time.value=t;shownTime=t;
+  if(f.departure&&f.departure!==document.activeElement&&timeEditIntent!=='departure')f.departure.value=quickEndTime(t,target.stop.duration).slice(0,5);
+ };
  const lockButton=el.querySelector('[data-quick-time-lock]');
  // Keep focus in the time field, so a typed time is read here instead of being committed (and re-rendered) on blur.
  lockButton?.addEventListener('mousedown',e=>e.preventDefault());
@@ -5294,7 +5310,7 @@ function openPointQuick(id){
   if(stop.timeLock){delete stop.timeLock;commit()}
   else{
    const typed=el.querySelector('#quick-time')?.value;
-   stop.timeLock=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(typed||'')?typed:String(stop.time||'09:00').slice(0,5);
+   stop.timeLock=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(typed||'')&&typed!==shownTime?typed:String(stop.time||'09:00').slice(0,5);
    ronnyDropTimePin(target.day,id);commit(); // a typed time now goes through the locked path, without a pin
   }
   invalidate();retimeAfterOrderChange(target.day);save();activeQuickCommit=null;renderAll();openPointQuick(id);

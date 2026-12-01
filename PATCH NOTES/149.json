@@ -1,0 +1,12 @@
+{
+  "version": "149",
+  "date": "2026-12-01",
+  "notes": [
+    "תיקון: סגירת עורך הנקודה לא נועלת יותר שעה שלא הקלדת. אם המסלול מחושב מחדש כשהעורך פתוח, מוצגת בו השעה החדשה.",
+    "טלפון: כפתורי כרטיסי לוח הזמנים גדולים יותר, בלי הקו המעוגל שמעליהם.",
+    "טלפון: הסרגל התחתון מימין לשמאל: תוכנית, מפה, טיולים.",
+    "טלפון: הכפתור ״טיול חדש״ בספריית הטיולים לא נחתך.",
+    "טלפון: נגיעה בשדה לא אמורה לקרב את הדף באייפון, משיכה למטה לא מרעננת, ואין הבהוב אפור בלחיצה."
+  ],
+  "technical": "Ports the still relevant content of the unpushed local commit 99d09be (its patches 141-142, based on 3b7deaa) onto dev d16e3e0. Ported: 50-point-editing.js (shownTime; a time counts as typed only if the field differs from what the editor last showed) and 24-timeline-scheduling.js (renderSchedule calls ronnyQuickTimeSync); phone.css stop tools, RTL bottom tabs, trips footer, 16px fields, overscroll, tap highlight; e2e/editor-retime-lock.spec.cjs. Dropped: walk-block.spec.cjs (dev fixed it in 143) and the add-point tree rules (.tree-point, .tree-dismiss, .map-tree-head; that markup was replaced by the wizard in 144-145). Stale tests, not app bugs: desktop-final 'ordinary route drawing supports vertex drag' clicked and measured vertices while the map was still flying to the day and fitting the opened leg; it now waits for a still map before opening the leg and again after entering draw mode (99d09be had only the first wait). workspace-pencil 'refresh restores...' accepted a view saved before the zoom and drag were saved; it now waits for the map and the saved view to settle and requires the post-drag view. Measured: the view stored right before reload equals the view after it at 0, 150, 500 and 3000 ms, and a marker is at the same pixel. desktop-deep 'pencil mode draws' was flaky on dev too (4 of 12 runs, same rate with this change): the first click hit a point marker passing under the mouse during the flight; same wait added. scripts/app.js rebuilt. Checked: npm test 179 pass; full Playwright suite (Chromium) 111 pass, twice; the three repaired tests 30 of 30 repeated runs; on the dev app code the new retime-lock test fails (field stays 10:25). Phone layout viewed in Chromium at 375x812 (plan, trips, add-point type step) and 375x667 (add-point details). Not checked: a real phone, Safari, Firefox. Backup: backups/2026-12-01_071857UTC_pre149_d16e3e0a2b7d."
+}

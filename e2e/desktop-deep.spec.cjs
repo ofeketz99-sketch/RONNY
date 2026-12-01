@@ -55,13 +55,24 @@ async function mapClick(page, xRatio, yRatio) {
   expect(b).toBeTruthy();
   await page.mouse.click(b.x + b.width * xRatio, b.y + b.height * yRatio);
 }
+// The map flies to the day and then to the opened leg; a click made meanwhile can land on a passing point marker.
+async function settle(page) {
+  await expect.poll(() => page.evaluate(async () => {
+    const at = () => [...document.querySelectorAll('.leaflet-marker-icon[data-ronny-stop-id]')].map(m => { const r = m.getBoundingClientRect(); return r.x + ',' + r.y; }).join(';');
+    const before = at();
+    await new Promise(resolve => setTimeout(resolve, 250));
+    return before !== '' && before === at();
+  })).toBe(true);
+}
 
 test('desktop pencil mode draws vertices, undo removes one, and reload retains path', async ({ page }) => {
   await loadFixture(page);
+  await settle(page);
   await page.locator('.leg-open[data-leg-index="1"]').click();
   await expect(page.locator('#leg-editor')).toHaveClass(/open/);
   await page.locator('[data-leg-mode="pencil"]').click();
   await expect(page.locator('#leg-draw-banner')).toHaveClass(/active/);
+  await settle(page);
   await mapClick(page, .35, .56);
   await mapClick(page, .64, .62);
   await expect(page.locator('#leg-draw-banner strong')).toContainText('2 נקודות');
