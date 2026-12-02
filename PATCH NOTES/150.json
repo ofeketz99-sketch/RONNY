@@ -1,0 +1,10 @@
+{
+  "version": "150",
+  "date": "2026-12-02",
+  "notes": [
+    "עיצוב: הבוררים עוצבו כמו ב־A.NAV: מסילה מזכוכית וטיפה שקופה שמחליקה אל האפשרות שנבחרה.",
+    "זה חל על הבורר מתאר הטיול/יום, בורר מפת הרקע, אופן המעבר בין נקודות, שיטת עדכון משך הדרך ורצועת המקטעים.",
+    "רק המראה השתנה: הבחירה עצמה עובדת כמו קודם."
+  ],
+  "technical": "New styles/liquid-switch.css and scripts/liquid-switch.js, a portable copy of A.NAV 067 (99-liquid-switch.css / 98-liquid-switch.js) shared with TALI and HUB. LiquidSwitch.init takes {track,item,on} selectors; it marks items with data-lq-item / data-lq-on and draws one .lq-drop per track, moved by offsetLeft/Top and slid with the Web Animations API (380ms, cubic-bezier(.32,.72,0,1)); reduced motion = no slide. RONNY tracks: .resolution-switch (aria-pressed), .map-base-switch (aria-checked; its ::before pill is hidden), .leg-modes, .leg-time-modes (label:has(input:checked), updated on the change event), .ronny-group-strip (.selected, the drop takes the chip's --group-c). No app script, id or state changed; scripts/app.js not rebuilt. index.html links the two files; sw.js caches them (ronny-app-150). Checked: npm test 179 pass; in Chromium on a local copy at 1400x900 the drop is drawn on the resolution switch, the base map switch, the leg modes and the leg time modes, and follows a change of the base map and of the time mode. Not checked: the group strip (no groups in the test trip), phone, Safari, Firefox, Playwright suite. Backup: backups/2026-12-02_163931UTC_pre150_541d769c09d2."
+}

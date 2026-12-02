@@ -1,0 +1,73 @@
+/* Liquid glass switches, after A.NAV (99-liquid-switch.css, v067): a glass track, and one drop that slides to the selected
+   item (liquid-switch.js). Sizes stay where each app set them; this file changes surfaces only.
+   :not(#lq_) adds the weight of ids, so these surfaces win over the app's own rules for the same items.
+   An app tunes it with:
+     --lq-accent        tint of the drop and of the selected text
+     --lq-ink           text colour that the accent is mixed into
+     --lq-radius        corner of the track; items and the drop use --lq-item-radius
+     --lq-track-*, --lq-hover   surfaces, for a dark theme */
+:root{
+  --lq-accent:#7d6b9e;
+  --lq-ink:#1b1612;
+  --lq-radius:17px;
+  --lq-item-radius:14px;
+  --lq-track-rim:#fffdf9b3;
+  --lq-track-bg:linear-gradient(180deg,#fffdf985,#f6efe652 55%,#fffaf46b);
+  --lq-track-shadow:inset 0 1px 1px #ffffffd9,inset 0 -1px 2px #4a352014,0 0 0 1px #8b6f5014,0 3px 12px #4a35201a;
+  --lq-hover:#ffffff5c;
+  --lq-hover-shadow:inset 0 1px 1px #ffffffb3;
+  --lq-drop-hi:#fff;
+  --lq-drop-mid:#ffffffc2;
+  --lq-drop-low:#ffffffd9;
+  --lq-drop-shade:#35231724;
+}
+
+/* Track. */
+.lq-track:not(#lq_):not(#lq_){
+  position:relative;isolation:isolate;
+  border-color:var(--lq-track-rim)!important;
+  background:var(--lq-track-bg)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.55);backdrop-filter:blur(14px) saturate(1.55);
+  box-shadow:var(--lq-track-shadow)!important;
+  border-radius:var(--lq-radius)!important;
+}
+
+/* The items carry no surface of their own; the drop does. */
+.lq-track [data-lq-item]:not(#lq_):not(#lq_){position:relative;z-index:1;border-radius:var(--lq-item-radius)!important;transition:color .3s ease,background-color .2s ease}
+.lq-track [data-lq-item]:not(#lq_):not(#lq_){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.lq [data-lq-on]:not(#lq_):not(#lq_),.lq [data-lq-on]:hover:not(#lq_):not(#lq_){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  color:color-mix(in srgb,var(--lq-accent) 88%,var(--lq-ink))!important;
+  animation:none!important;transform:none!important;
+}
+@media (hover:hover) and (pointer:fine){
+  .lq-track [data-lq-item]:not([data-lq-on]):hover:not(#lq_):not(#lq_){background:var(--lq-hover)!important;box-shadow:var(--lq-hover-shadow)!important;border-color:transparent!important}
+}
+
+/* The drop: clear in the middle, bright rim, a tint of the accent that gathers at the bottom. */
+.lq-drop{position:absolute;display:block;pointer-events:none;border-radius:var(--lq-item-radius);box-sizing:border-box;z-index:0;margin:0;padding:0}
+.lq-drop{
+  background:
+    radial-gradient(120% 90% at 22% -18%,var(--lq-drop-hi) 0,color-mix(in srgb,var(--lq-drop-hi) 72%,transparent) 34%,transparent 62%),
+    linear-gradient(180deg,color-mix(in srgb,var(--lq-drop-hi) 94%,transparent),color-mix(in srgb,var(--lq-accent) 5%,var(--lq-drop-mid)) 58%,color-mix(in srgb,var(--lq-accent) 15%,var(--lq-drop-low)));
+  box-shadow:
+    inset 0 1px 1px var(--lq-drop-hi),inset 1px 0 1px color-mix(in srgb,var(--lq-drop-hi) 85%,transparent),inset -1px 0 1px color-mix(in srgb,var(--lq-drop-hi) 85%,transparent),
+    inset 0 -1.5px 2px color-mix(in srgb,var(--lq-accent) 34%,transparent),inset 0 -7px 10px -7px color-mix(in srgb,var(--lq-accent) 34%,transparent),
+    0 0 0 .5px color-mix(in srgb,var(--lq-accent) 24%,#8b6f5033),0 2px 5px var(--lq-drop-shade),0 6px 16px color-mix(in srgb,var(--lq-accent) 20%,transparent);
+  will-change:transform;
+}
+/* A thin light along the lower rim, as in thick glass. */
+.lq-drop::after{content:"";position:absolute;inset:auto 16% 2px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--lq-drop-hi),transparent);opacity:.9}
+
+@media (max-width:1050px){:root{--lq-item-radius:11px}}
+@media (prefers-reduced-motion:reduce){.lq-track [data-lq-item]{transition:none!important}}
+@media (forced-colors:active){.lq-drop{border:2px solid Highlight}}
+@media print{.lq-drop{display:none!important}}
+
+/* RONNY (patch 150): the green of the app, and what the drop replaces. */
+:root{--lq-accent:#47705a;--lq-ink:#1e2a22;--lq-radius:14px;--lq-item-radius:11px}
+.map-base-switch.lq-track::before{display:none!important}            /* its old sliding pill */
+.leg-time-modes.lq-track{padding:2px}
+.ronny-group-strip.lq-track{padding:2px!important;--lq-radius:999px;--lq-item-radius:999px}
+.ronny-group-chip{--lq-item-accent:var(--group-c,#87a695)}
+@media (max-width:1050px){:root{--lq-item-radius:11px}}
