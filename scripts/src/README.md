@@ -8,7 +8,7 @@ The public site still loads `scripts/app.js` as **one classic script**. The orde
 2. Run `npm run build` (Node.js 18+; no dependencies) to regenerate `scripts/app.js`.
 3. Run `npm test` to confirm byte-for-byte equivalence with the concatenated sources and JavaScript syntax.
 4. Keep the generated `scripts/app.js` committed and deployed alongside `index.html`; Netlify does not need a build step.
-5. Apply the mandatory GitHub `dev` backup and patch-note workflow before changing any tracked file.
+5. Apply the mandatory GitHub `main` backup and patch-note workflow before changing any tracked file.
 
 The partitioning preserves **the exact text** of the pre-split application. It does not solve coupling or prove browser behavior. Further modularization should establish explicit boundaries, followed by browser regression tests for routing, walking loops, schedule, local storage, import/export and release notes.
 

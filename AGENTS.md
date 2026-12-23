@@ -1,5 +1,5 @@
 # RONNY — repository editing safeguards
-All development must take place on the `dev` branch. Never commit, push, or merge changes into `main` unless explicitly authorized by the user. Verify the active branch before making changes.
+All development takes place on the `main` branch; there is no `dev` branch. The live site (`ronnytripplanner.netlify.app`) is published only from the `production` branch, and every publish costs Netlify credits. Never push to `production` unless the user explicitly asks to publish; then run `git fetch origin` and `git push origin origin/main:production`. Pushes to `main` only update the test address, `main--ronnytripplanner.netlify.app`. Verify the active branch before making changes.
 These instructions apply to all edits in this repository, including Codex-driven edits.
 
 ## Mandatory backup before modifying an existing file
@@ -14,15 +14,15 @@ These instructions apply to all edits in this repository, including Codex-driven
 
 
 ## Restoring a version
-Copy the desired archived file back to its original production path, review/test, and commit to the deployment branch (`main`). Netlify can then redeploy it.
+Copy the desired archived file back to its original production path, review/test, and commit to `main`. It reaches the live site only when the user asks to publish to `production`.
 
 ## Safety
 Never archive credentials, API tokens, keys, or other secrets into the repository. If an existing tracked file seems to contain secrets, stop and ask the owner how to proceed. Remember this is a public repository, and Netlify may publish files within the deploy directory.
 
 ## Mandatory context review before EVERY development task
-1. Read the latest `AGENTS.md`, `PROJECT_CONTEXT.md`, and `index.html` directly from the current GitHub `dev` branch **at the start of each task**, even when they were read in a previous conversation or task. Review `PROJECT_CONTEXT.md` in full for product behavior, architectural decisions, compatibility and unresolved risks. Never rely only on memory, chat attachments or stale local copies.
-2. Confirm the current `dev` HEAD and file SHAs. The actual HTML entrypoint is **`index.html` (lowercase)**. Do not read or change `main` when working on `dev`.
-3. Before changing any existing file, create and verify an immutable GitHub backup under `backups/` from that exact `dev` revision. Stop if access, freshness verification, or backup fails.
+1. Read the latest `AGENTS.md`, `PROJECT_CONTEXT.md`, and `index.html` directly from the current GitHub `main` branch **at the start of each task**, even when they were read in a previous conversation or task. Review `PROJECT_CONTEXT.md` in full for product behavior, architectural decisions, compatibility and unresolved risks. Never rely only on memory, chat attachments or stale local copies.
+2. Confirm the current `main` HEAD and file SHAs. The actual HTML entrypoint is **`index.html` (lowercase)**.
+3. Before changing any existing file, create and verify an immutable GitHub backup under `backups/` from that exact `main` revision. Stop if access, freshness verification, or backup fails.
 4. Preserve existing features, and test JavaScript syntax, patch-note loading, and relevant regressions when possible. Report which checks were actually run and which require a deployed browser.
 5. Update `PROJECT_CONTEXT.md` for material product/architecture decisions; do not replace the context with patch notes.
 
@@ -33,4 +33,4 @@ Never archive credentials, API tokens, keys, or other secrets into the repositor
 4. Update `PATCH NOTES/index.json` to list all available numbered files, newest first, whenever adding a patch. The application reads this manifest, fetches the corresponding JSON files, and renders the Versions panel from them; a static host cannot list GitHub directories automatically.
 5. Add the release file, manifest update and code/documentation edits in the same commit, after making backups. For rollback, restore backed-up files and create a NEW release note describing the rollback; never rewrite historical notes.
 6. Ensure `PATCH NOTES/` is included in the Netlify publish directory (same directory as `index.html`), accessible at runtime. If the manifest cannot be fetched, show a clear loading error rather than a misleading hard-coded history.
-7. Report patch number, updated files, test scope, Git commit, and backup location. Do not merge or publish `main` without explicit authorization.
+7. Report patch number, updated files, test scope, Git commit, and backup location. Do not publish to `production` without explicit authorization.

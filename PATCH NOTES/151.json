@@ -1,0 +1,9 @@
+{
+  "version": "151",
+  "date": "2026-12-23",
+  "notes": [
+    "סדר בפיתוח: גרסת הבדיקה עברה לכתובת אחת קבועה, והאתר הרגיל מתעדכן רק כשמבקשים לפרסם.",
+    "אין שינוי בתכנון הטיולים, במפה או בשמירה."
+  ],
+  "technical": "main is now the only working branch and production the only published one; dev is retired. AGENTS.md, PROJECT_CONTEXT.md section 122 and scripts/src/README.md updated. dev-browser.yml and dev-validation.yml renamed to browser.yml and validation.yml and run on main; publish.yml (dev to main every third day) removed. No application code changed. Backup: backups/2026-12-23_181947UTC_pre151_d1b328e03e34."
+}
