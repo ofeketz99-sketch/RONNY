@@ -1,0 +1,8 @@
+{
+  "version": "153",
+  "date": "2026-12-23",
+  "notes": [
+    "עיצוב: סמל חדש ל־RONNY, שביל מזכוכית על מפה טופוגרפית, בלשונית הדפדפן, בסרגל העליון ובאפליקציה המותקנת."
+  ],
+  "technical": "Replaced assets/favicon.png and the four files in assets/app with the owner's new icon, restored from the owner's picture. Icon links moved to ?v=153 in index.html, manifest.webmanifest, scripts/install-app.js and sw.js (cache ronny-app-153). Backup: backups/2026-12-23_202736UTC_pre153_da5b3bd52566."
+}
