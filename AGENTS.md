@@ -1,5 +1,7 @@
 # RONNY — repository editing safeguards
 All development takes place on the `main` branch; there is no `dev` branch. The live site (`ronnytripplanner.netlify.app`) is published only from the `production` branch, and every publish costs Netlify credits. Never push to `production` unless the user explicitly asks to publish; then run `git fetch origin` and `git push origin origin/main:production`. Pushes to `main` only update the test address, `main--ronnytripplanner.netlify.app`. Verify the active branch before making changes.
+
+The owner is the only user and works on the test address, so finished work needs no publishing. Do not merge branches, and do not open branches or pull requests, unless the user explicitly asks. Leave existing old branches as they are.
 These instructions apply to all edits in this repository, including Codex-driven edits.
 
 ## Mandatory backup before modifying an existing file

@@ -1,0 +1,9 @@
+{
+  "version": "152",
+  "date": "2026-12-23",
+  "notes": [
+    "עיצוב: הבוררים חזרו למראה הקודם, בלי עיצוב הזכוכית.",
+    "תיקון: בורר מפת הרקע חזר לשורה אחת עם כפתור היומן."
+  ],
+  "technical": "Rolled back patch 150: removed styles/liquid-switch.css and scripts/liquid-switch.js and their links in index.html and sw.js (cache ronny-app-152). This also fixes the base map switch, which patch 150 moved about 50px below the calendar button (e2e/map-quick-tools.spec.cjs). AGENTS.md now forbids unrequested merges, branches and pull requests, and the new CLAUDE.md loads it. Backup: backups/2026-12-23_184321UTC_pre152_8f3123f14226."
+}
